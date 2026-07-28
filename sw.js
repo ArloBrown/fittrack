@@ -1,4 +1,6 @@
-const CACHE = 'fittrack-cache-v1';
+// Bump this version string any time app files change, so old phones purge their
+// stale cache instead of silently keeping it forever.
+const CACHE = 'fittrack-cache-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -21,18 +23,18 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Network-first: always try to fetch the latest version first, so edits show up
+// the moment you reload. Only fall back to the cached copy if there's no network
+// (e.g. genuinely offline) — that's the only time staleness is acceptable.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html'));
-    })
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        return res;
+      })
+      .catch(() => caches.match(e.request).then((cached) => cached || caches.match('./index.html')))
   );
 });
