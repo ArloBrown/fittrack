@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>FitTrack</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitTrack">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== HOME ===================== -->
+  <div class="view" id="view-home">
+    <div class="header">
+      <div>
+        <h1>FitTrack</h1>
+        <div class="sub" id="today-label"></div>
+      </div>
+      <div class="header-icon">💪</div>
+    </div>
+
+    <div class="grid-3" id="home-stats"></div>
+
+    <div class="card" id="home-streak-card" style="margin-top:12px;"></div>
+
+    <div class="card">
+      <h3>Quick add</h3>
+      <div class="grid-3">
+        <button class="btn secondary small" style="width:100%" onclick="go('food','log')">🍽 Meal</button>
+        <button class="btn secondary small" style="width:100%" onclick="go('train','gym')">🏋 Gym</button>
+        <button class="btn secondary small" style="width:100%" onclick="go('train','sport')">🎾 Sport</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>This week</h3>
+      <div class="chart-wrap small"><canvas id="chart-home-week"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Badges</h3>
+      <div class="badge-grid" id="badge-grid"></div>
+    </div>
+  </div>
+
+  <!-- ===================== FOOD ===================== -->
+  <div class="view" id="view-food">
+    <div class="header">
+      <div><h1>Food</h1><div class="sub" id="food-date-label"></div></div>
+      <div class="header-icon">🍽</div>
+    </div>
+
+    <div class="pill-row" id="food-tabs">
+      <div class="pill active" data-tab="log">Today</div>
+      <div class="pill" data-tab="plans">Diet Plans</div>
+      <div class="pill" data-tab="history">History</div>
+    </div>
+
+    <!-- Food: Log -->
+    <div class="food-tab" id="food-log">
+      <div class="card">
+        <h3>Today's totals <span class="muted" id="food-goal-note"></span></h3>
+        <div class="grid-3">
+          <div class="stat"><div class="val" id="food-cal-val">0</div><div class="lbl">kcal</div></div>
+          <div class="stat"><div class="val" id="food-protein-val">0g</div><div class="lbl">protein</div></div>
+          <div class="stat"><div class="val" id="food-carb-val">0g</div><div class="lbl">carbs</div></div>
+        </div>
+        <div class="progress-bar"><div id="food-cal-bar" style="width:0%"></div></div>
+        <div class="chart-wrap small" style="margin-top:12px;"><canvas id="chart-macros"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>Add food</h3>
+        <label>Quick-add common food</label>
+        <select id="preset-select"><option value="">— choose a preset (optional) —</option></select>
+        <label>Servings / multiplier</label>
+        <input type="number" id="preset-mult" value="1" min="0.25" step="0.25">
+        <label>Name</label>
+        <input type="text" id="meal-name" placeholder="e.g. Chicken & rice">
+        <div class="grid-3">
+          <div><label>Calories</label><input type="number" id="meal-cal" min="0"></div>
+          <div><label>Protein (g)</label><input type="number" id="meal-protein" min="0"></div>
+          <div><label>Carbs (g)</label><input type="number" id="meal-carb" min="0"></div>
+        </div>
+        <label>Fat (g)</label>
+        <input type="number" id="meal-fat" min="0">
+        <label>Meal type</label>
+        <select id="meal-type">
+          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
+        </select>
+        <button class="btn" onclick="addMeal()">Add to today's log</button>
+      </div>
+
+      <div class="card">
+        <h3>Logged today</h3>
+        <div id="meal-list"></div>
+      </div>
+    </div>
+
+    <!-- Food: Plans -->
+    <div class="food-tab" id="food-plans" style="display:none;">
+      <div class="card">
+        <h3>Your stats (used to calculate targets)</h3>
+        <div class="grid-3">
+          <div><label>Weight (kg)</label><input type="number" id="profile-weight"></div>
+          <div><label>Height (cm)</label><input type="number" id="profile-height"></div>
+          <div><label>Age</label><input type="number" id="profile-age"></div>
+        </div>
+        <div class="row">
+          <div><label>Sex</label><select id="profile-sex"><option value="male">Male</option><option value="female">Female</option></select></div>
+          <div><label>Activity level</label>
+            <select id="profile-activity">
+              <option value="1.2">Sedentary</option>
+              <option value="1.375">Light (1-3x/wk)</option>
+              <option value="1.55" selected>Moderate (3-5x/wk)</option>
+              <option value="1.725">Active (6-7x/wk)</option>
+              <option value="1.9">Very active</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn secondary" onclick="saveProfile()">Save & recalculate</button>
+      </div>
+
+      <div class="pill-row" id="plan-tabs"></div>
+
+      <div class="card" id="plan-detail"></div>
+    </div>
+
+    <!-- Food: History -->
+    <div class="food-tab" id="food-history" style="display:none;">
+      <div class="card">
+        <h3>Calories — last 14 days</h3>
+        <div class="chart-wrap"><canvas id="chart-food-history"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Past days</h3>
+        <div id="food-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TRAIN ===================== -->
+  <div class="view" id="view-train">
+    <div class="header">
+      <div><h1>Train</h1><div class="sub">Gym & sport sessions</div></div>
+      <div class="header-icon">🏋</div>
+    </div>
+
+    <div class="pill-row" id="train-tabs">
+      <div class="pill active" data-tab="gym">Gym</div>
+      <div class="pill" data-tab="sport">Sport</div>
+      <div class="pill" data-tab="progress">Progress</div>
+    </div>
+
+    <!-- Train: Gym -->
+    <div class="train-tab" id="train-gym">
+      <div class="card">
+        <h3>New gym session</h3>
+        <label>Date</label>
+        <input type="date" id="gym-date">
+        <div id="gym-exercise-list"></div>
+        <div class="row">
+          <select id="gym-exercise-select"></select>
+          <button class="btn secondary small" style="width:auto" onclick="addExerciseToSession()">+ Add exercise</button>
+        </div>
+        <label>Notes (optional)</label>
+        <textarea id="gym-notes" placeholder="How did it feel?"></textarea>
+        <button class="btn" onclick="saveGymSession()">Save session</button>
+      </div>
+
+      <div class="card">
+        <h3>Recent sessions</h3>
+        <div id="gym-history-list"></div>
+      </div>
+    </div>
+
+    <!-- Train: Sport -->
+    <div class="train-tab" id="train-sport" style="display:none;">
+      <div class="card">
+        <h3>New sport session</h3>
+        <label>Sport</label>
+        <select id="sport-select" onchange="renderSportFields()">
+          <option value="Running">🏃 Running</option>
+          <option value="Tennis">🎾 Tennis</option>
+          <option value="Golf">⛳ Golf</option>
+          <option value="Padel">🏓 Padel</option>
+        </select>
+        <label>Date</label>
+        <input type="date" id="sport-date">
+        <div id="sport-fields"></div>
+        <button class="btn" onclick="saveSportSession()">Save session</button>
+      </div>
+
+      <div class="card">
+        <h3>Recent sessions</h3>
+        <div id="sport-history-list"></div>
+      </div>
+    </div>
+
+    <!-- Train: Progress -->
+    <div class="train-tab" id="train-progress" style="display:none;">
+      <div class="card">
+        <h3>Gym progress</h3>
+        <label>Exercise</label>
+        <select id="progress-exercise-select" onchange="renderExerciseProgress()"></select>
+        <div class="chart-wrap"><canvas id="chart-exercise-progress"></canvas></div>
+        <div id="exercise-progress-stats" class="grid-3" style="margin-top:10px;"></div>
+      </div>
+      <div class="card">
+        <h3>Running pace</h3>
+        <div class="chart-wrap small"><canvas id="chart-running"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Golf scores</h3>
+        <div class="chart-wrap small"><canvas id="chart-golf"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Tennis & Padel record</h3>
+        <div class="chart-wrap small"><canvas id="chart-racket"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div class="view" id="view-settings">
+    <div class="header">
+      <div><h1>Settings</h1><div class="sub">Data lives only on this phone</div></div>
+      <div class="header-icon">⚙️</div>
+    </div>
+
+    <div class="card">
+      <h3>Body weight log</h3>
+      <div class="row">
+        <input type="number" id="bw-input" placeholder="Weight (kg)">
+        <button class="btn small" style="width:auto" onclick="logBodyweight()">Log</button>
+      </div>
+      <div class="chart-wrap small"><canvas id="chart-bodyweight"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Backup your data</h3>
+      <p class="plan-blurb">Everything is stored only in this browser. Export a backup regularly, especially before clearing browser data or switching phones.</p>
+      <button class="btn secondary" onclick="exportData()">⬇ Export backup (.json)</button>
+      <label>Import backup</label>
+      <input type="file" id="import-file" accept="application/json">
+      <button class="btn secondary" onclick="importData()">⬆ Import backup</button>
+    </div>
+
+    <div class="card">
+      <h3>Reset</h3>
+      <button class="btn danger" onclick="resetAllData()">Erase all data</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-view="home" onclick="go('home')"><span class="ni">🏠</span>Home</button>
+  <button class="nav-btn" data-view="food" onclick="go('food')"><span class="ni">🍽</span>Food</button>
+  <button class="nav-btn" data-view="train" onclick="go('train')"><span class="ni">🏋</span>Train</button>
+  <button class="nav-btn" data-view="settings" onclick="go('settings')"><span class="ni">⚙️</span>Settings</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" async></script>
+<script src="./app.js" defer></script>
+</body>
+</html>
