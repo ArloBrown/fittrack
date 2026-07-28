@@ -27,9 +27,16 @@
       <div class="header-icon">💪</div>
     </div>
 
+    <div class="card vision-card" id="vision-card"></div>
+
     <div class="grid-3" id="home-stats"></div>
 
     <div class="card" id="home-streak-card" style="margin-top:12px;"></div>
+
+    <div class="card">
+      <h3>Today</h3>
+      <div id="home-today-tasks"></div>
+    </div>
 
     <div class="card">
       <h3>Quick add</h3>
@@ -37,6 +44,10 @@
         <button class="btn secondary small" style="width:100%" onclick="go('food','log')">🍽 Meal</button>
         <button class="btn secondary small" style="width:100%" onclick="go('train','gym')">🏋 Gym</button>
         <button class="btn secondary small" style="width:100%" onclick="go('train','sport')">🎾 Sport</button>
+      </div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button class="btn secondary small" style="width:100%" onclick="go('work')">💼 Work task</button>
+        <button class="btn secondary small" style="width:100%" onclick="go('academics')">🎓 Academic task</button>
       </div>
     </div>
 
@@ -229,6 +240,68 @@
     </div>
   </div>
 
+  <!-- ===================== WORK ===================== -->
+  <div class="view" id="view-work">
+    <div class="header">
+      <div><h1>Work</h1><div class="sub">Schedule it, tick it off</div></div>
+      <div class="header-icon">💼</div>
+    </div>
+
+    <div class="card">
+      <h3>Add a task</h3>
+      <label>Task</label>
+      <input type="text" id="work-task-title" placeholder="e.g. Finish Q3 report">
+      <label>Due</label>
+      <input type="date" id="work-task-date">
+      <div class="row" style="margin-top:6px;">
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('work','today')">Today</button>
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('work','tomorrow')">Tomorrow</button>
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('work','week')">Next week</button>
+      </div>
+      <label>Time goal in hours (optional)</label>
+      <input type="number" id="work-task-goal" min="0" step="0.5" placeholder="e.g. 5">
+      <label>Notes (optional)</label>
+      <textarea id="work-task-notes"></textarea>
+      <button class="btn" onclick="addTask('work')">Add task</button>
+    </div>
+
+    <div class="card">
+      <h3>Your tasks</h3>
+      <div id="work-task-list"></div>
+    </div>
+  </div>
+
+  <!-- ===================== ACADEMICS ===================== -->
+  <div class="view" id="view-academics">
+    <div class="header">
+      <div><h1>Academics</h1><div class="sub">Reading, assignments & study</div></div>
+      <div class="header-icon">🎓</div>
+    </div>
+
+    <div class="card">
+      <h3>Add a task</h3>
+      <label>Task</label>
+      <input type="text" id="academics-task-title" placeholder="e.g. Read Chapter 4, draft literature review">
+      <label>Due</label>
+      <input type="date" id="academics-task-date">
+      <div class="row" style="margin-top:6px;">
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','today')">Today</button>
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','tomorrow')">Tomorrow</button>
+        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','week')">Next week</button>
+      </div>
+      <label>Time goal in hours (optional)</label>
+      <input type="number" id="academics-task-goal" min="0" step="0.5" placeholder="e.g. 3">
+      <label>Notes (optional)</label>
+      <textarea id="academics-task-notes"></textarea>
+      <button class="btn" onclick="addTask('academics')">Add task</button>
+    </div>
+
+    <div class="card">
+      <h3>Your tasks</h3>
+      <div id="academics-task-list"></div>
+    </div>
+  </div>
+
   <!-- ===================== SETTINGS ===================== -->
   <div class="view" id="view-settings">
     <div class="header">
@@ -266,6 +339,8 @@
   <button class="nav-btn active" data-view="home" onclick="go('home')"><span class="ni">🏠</span>Home</button>
   <button class="nav-btn" data-view="food" onclick="go('food')"><span class="ni">🍽</span>Food</button>
   <button class="nav-btn" data-view="train" onclick="go('train')"><span class="ni">🏋</span>Train</button>
+  <button class="nav-btn" data-view="work" onclick="go('work')"><span class="ni">💼</span>Work</button>
+  <button class="nav-btn" data-view="academics" onclick="go('academics')"><span class="ni">🎓</span>Study</button>
   <button class="nav-btn" data-view="settings" onclick="go('settings')"><span class="ni">⚙️</span>Settings</button>
 </div>
 

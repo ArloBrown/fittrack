@@ -106,7 +106,10 @@ function defaultState() {
     food: { logs: [], currentPlan: 'balanced' },
     gym: { sessions: [] },
     sport: { sessions: [] },
-    bodyweight: []
+    bodyweight: [],
+    vision: { text: '', updatedAt: null },
+    work: { tasks: [] },
+    academics: { tasks: [] }
   };
 }
 
@@ -197,6 +200,8 @@ function go(view, subtab) {
   if (view === 'home') renderHome();
   if (view === 'food') { renderFoodLog(); renderPlans(); renderFoodHistory(); }
   if (view === 'train') { renderGymHistory(); renderSportHistory(); renderProgressAll(); }
+  if (view === 'work') renderTaskTab('work');
+  if (view === 'academics') renderTaskTab('academics');
   if (view === 'settings') renderBodyweightChart();
 
   if (subtab) {
@@ -250,6 +255,9 @@ function computeStreak() {
 
 function renderHome() {
   document.getElementById('today-label').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
+  renderVision();
+  renderTodayTasksWidget();
 
   const streak = computeStreak();
   const now = new Date();
@@ -317,6 +325,7 @@ function renderBadges() {
   const golf = state.sport.sessions.filter(s => s.sport === 'Golf');
   const racket = state.sport.sessions.filter(s => s.sport === 'Tennis' || s.sport === 'Padel');
   const streak = computeStreak();
+  const tasksDone = state.work.tasks.filter(t => t.done).length + state.academics.tasks.filter(t => t.done).length;
 
   const badges = [
     { icon: '🥇', label: 'First Workout', earned: state.gym.sessions.length >= 1 },
@@ -326,13 +335,225 @@ function renderBadges() {
     { icon: '🏃', label: '5K Run', earned: running.some(r => r.distance >= 5) },
     { icon: '🚀', label: '10K Run', earned: running.some(r => r.distance >= 10) },
     { icon: '⛳', label: 'Broke 100', earned: golf.some(g => g.score < 100) },
-    { icon: '🎾', label: 'First Match', earned: racket.length >= 1 }
+    { icon: '🎾', label: 'First Match', earned: racket.length >= 1 },
+    { icon: '✅', label: '10 Tasks Done', earned: tasksDone >= 10 },
+    { icon: '📜', label: 'Vision Set', earned: !!(state.vision && state.vision.text && state.vision.text.trim()) }
   ];
 
   document.getElementById('badge-grid').innerHTML = badges.map(b => `
     <div class="badge ${b.earned ? 'earned' : ''}">
       <span class="bi">${b.icon}</span>${b.label}
     </div>`).join('');
+}
+
+/* ============================================================
+   VISION — the "manifestation" goal pinned to Home
+   ============================================================ */
+
+let visionEditing = false;
+
+function toggleVisionEdit() { visionEditing = true; renderVision(); }
+function cancelVisionEdit() { visionEditing = false; renderVision(); }
+
+function saveVision() {
+  const text = document.getElementById('vision-input').value.trim();
+  state.vision = { text, updatedAt: todayStr() };
+  save();
+  visionEditing = false;
+  renderVision();
+  renderBadges();
+}
+
+function renderVision() {
+  const el = document.getElementById('vision-card');
+  if (!el) return;
+  const v = state.vision || { text: '', updatedAt: null };
+
+  if (visionEditing) {
+    el.innerHTML = `
+      <h3>✨ My Vision</h3>
+      <p class="plan-blurb" style="margin-top:0;">Describe the future you're working toward — as vivid and specific as you like. This sits at the top of your Home screen as a daily reminder of why the rest of this app matters.</p>
+      <textarea id="vision-input" style="min-height:130px;" placeholder="A year from now, I am...">${v.text || ''}</textarea>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn" onclick="saveVision()">Save</button>
+        <button class="btn secondary" onclick="cancelVisionEdit()">Cancel</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (v.text && v.text.trim()) {
+    el.innerHTML = `
+      <h3>✨ My Vision</h3>
+      <div class="vision-text">${escapeHtml(v.text)}</div>
+      <div class="vision-updated">Last updated ${v.updatedAt ? niceDate(v.updatedAt) : ''}</div>
+      <button class="btn ghost small" style="margin-top:10px;" onclick="toggleVisionEdit()">Edit</button>
+    `;
+  } else {
+    el.innerHTML = `
+      <h3>✨ My Vision</h3>
+      <div class="plan-blurb" style="margin-top:0;">You haven't set one yet. Write down where you're headed — this is the "why" that ties your food, training, work and studies together.</div>
+      <button class="btn" onclick="toggleVisionEdit()">Set your vision</button>
+    `;
+  }
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ============================================================
+   TASKS — shared by Work and Academics tabs
+   ============================================================ */
+
+function taskBucket(ds) {
+  const today = todayStr();
+  const t = new Date(today + 'T00:00:00');
+  const d = new Date(ds + 'T00:00:00');
+  const diffDays = Math.round((d - t) / 86400000);
+  if (diffDays < 0) return 'Overdue';
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Tomorrow';
+  if (diffDays <= 7) return 'This Week';
+  return 'Later';
+}
+
+function setQuickDate(category, which) {
+  const d = new Date();
+  if (which === 'tomorrow') d.setDate(d.getDate() + 1);
+  if (which === 'week') d.setDate(d.getDate() + 7);
+  document.getElementById(category + '-task-date').value = dateStr(d);
+}
+
+function addTask(category) {
+  const title = document.getElementById(category + '-task-title').value.trim();
+  if (!title) { toast('Add a task name'); return; }
+  const date = document.getElementById(category + '-task-date').value || todayStr();
+  const goalHours = parseFloat(document.getElementById(category + '-task-goal').value);
+  const notes = document.getElementById(category + '-task-notes').value.trim();
+
+  state[category].tasks.push({
+    id: uid(),
+    title,
+    date,
+    notes,
+    done: false,
+    timeGoalMinutes: (!isNaN(goalHours) && goalHours > 0) ? goalHours * 60 : null,
+    loggedMinutes: 0
+  });
+  save();
+
+  document.getElementById(category + '-task-title').value = '';
+  document.getElementById(category + '-task-goal').value = '';
+  document.getElementById(category + '-task-notes').value = '';
+  document.getElementById(category + '-task-date').value = todayStr();
+
+  renderTaskTab(category);
+  renderHome();
+  toast('Task added');
+}
+
+function toggleTaskDone(category, id) {
+  const t = state[category].tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  save();
+  renderTaskTab(category);
+  renderHome();
+}
+
+function logTaskTime(category, id) {
+  const t = state[category].tasks.find(x => x.id === id);
+  if (!t) return;
+  const input = prompt('Minutes to add towards this task:', '30');
+  if (input === null) return;
+  const mins = parseFloat(input);
+  if (isNaN(mins) || mins <= 0) { toast('Enter a valid number of minutes'); return; }
+  t.loggedMinutes = (t.loggedMinutes || 0) + mins;
+  save();
+  renderTaskTab(category);
+}
+
+function deleteTask(category, id) {
+  state[category].tasks = state[category].tasks.filter(t => t.id !== id);
+  save();
+  renderTaskTab(category);
+  renderHome();
+}
+
+function taskRowHtml(category, t) {
+  const pct = t.timeGoalMinutes ? clamp((t.loggedMinutes / t.timeGoalMinutes) * 100, 0, 100) : null;
+  return `<div class="task-row">
+    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${category}','${t.id}')">
+    <div class="task-body">
+      <div class="task-title ${t.done ? 'done' : ''}">${escapeHtml(t.title)}</div>
+      <div class="meta">${niceDate(t.date)}${t.notes ? ' · ' + escapeHtml(t.notes) : ''}</div>
+      ${pct !== null ? `
+        <div class="progress-bar"><div style="width:${pct}%"></div></div>
+        <div class="meta">${r1(t.loggedMinutes / 60)}h logged / ${r1(t.timeGoalMinutes / 60)}h goal</div>
+      ` : ''}
+    </div>
+    <div class="task-actions">
+      ${t.timeGoalMinutes ? `<button class="btn ghost small" onclick="logTaskTime('${category}','${t.id}')">+ time</button>` : ''}
+      <button class="icon-btn" onclick="deleteTask('${category}','${t.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+function renderTaskTab(category) {
+  const listEl = document.getElementById(category + '-task-list');
+  if (!listEl) return;
+  const tasks = state[category].tasks;
+  const incomplete = tasks.filter(t => !t.done);
+  const complete = tasks.filter(t => t.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+
+  const order = ['Overdue', 'Today', 'Tomorrow', 'This Week', 'Later'];
+  const groups = {};
+  order.forEach(o => groups[o] = []);
+  incomplete.forEach(t => groups[taskBucket(t.date)].push(t));
+
+  let html = '';
+  order.forEach(bucket => {
+    const items = groups[bucket];
+    if (!items.length) return;
+    items.sort((a, b) => a.date.localeCompare(b.date));
+    html += `<div class="section-title" style="margin-top:${html ? '16px' : '2px'};margin-left:0;">${bucket}</div>`;
+    html += items.map(t => taskRowHtml(category, t)).join('');
+  });
+  if (!incomplete.length) html = '<div class="empty">Nothing scheduled. Add a task above.</div>';
+
+  html += `<div class="section-title" style="margin-left:0;">Completed</div>`;
+  html += complete.length ? complete.map(t => taskRowHtml(category, t)).join('') : '<div class="empty">No completed tasks yet.</div>';
+
+  listEl.innerHTML = html;
+}
+
+function renderTodayTasksWidget() {
+  const el = document.getElementById('home-today-tasks');
+  if (!el) return;
+  const today = todayStr();
+  const items = [
+    ...state.work.tasks.map(t => ({ ...t, cat: 'work', icon: '💼' })),
+    ...state.academics.tasks.map(t => ({ ...t, cat: 'academics', icon: '🎓' }))
+  ].filter(t => !t.done && t.date <= today)
+   .sort((a, b) => a.date.localeCompare(b.date))
+   .slice(0, 6);
+
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">Nothing due today — you\'re clear. 🎉</div>';
+    return;
+  }
+  el.innerHTML = items.map(t => `
+    <div class="task-row">
+      <input type="checkbox" onchange="toggleTaskDone('${t.cat}','${t.id}')">
+      <div class="task-body">
+        <div class="task-title">${t.icon} ${escapeHtml(t.title)}</div>
+        <div class="meta">${niceDate(t.date)}${t.date < today ? ' · overdue' : ''}</div>
+      </div>
+    </div>
+  `).join('');
 }
 
 /* ============================================================
@@ -1033,6 +1254,8 @@ function init() {
 
   document.getElementById('gym-date').value = todayStr();
   document.getElementById('sport-date').value = todayStr();
+  document.getElementById('work-task-date').value = todayStr();
+  document.getElementById('academics-task-date').value = todayStr();
 
   document.querySelectorAll('#food-tabs .pill').forEach(p => p.addEventListener('click', () => selectFoodTab(p.dataset.tab)));
   document.querySelectorAll('#train-tabs .pill').forEach(p => p.addEventListener('click', () => selectTrainTab(p.dataset.tab)));
@@ -1046,12 +1269,31 @@ function init() {
   renderSportHistory();
   renderProgressAll();
   renderBodyweightChart();
+  renderTaskTab('work');
+  renderTaskTab('academics');
 
   document.getElementById('view-home').classList.add('active');
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+
+  // Chart.js loads from a CDN with `async`, so on a slow connection it can still be
+  // in flight when we first render. Poll briefly and re-render every chart once it's
+  // ready, so charts don't stay blank until the user happens to switch tabs.
+  let chartWaitTries = 0;
+  const chartWaitTimer = setInterval(() => {
+    chartWaitTries++;
+    if (typeof Chart !== 'undefined') {
+      clearInterval(chartWaitTimer);
+      renderHome();
+      renderFoodLog(); renderPlans(); renderFoodHistory();
+      renderGymHistory(); renderSportHistory(); renderProgressAll();
+      renderBodyweightChart();
+    } else if (chartWaitTries > 20) {
+      clearInterval(chartWaitTimer); // gave up after ~5s; app stays fully usable without charts
+    }
+  }, 250);
 }
 
 document.addEventListener('DOMContentLoaded', init);
