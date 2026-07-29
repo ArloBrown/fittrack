@@ -4,7 +4,16 @@
    ============================================================ */
 
 const STORAGE_KEY = 'focusAppData_v1';
-const PASSWORD = '061002';
+const PASSWORD_LENGTH = 6;
+// SHA-256 hash of the PIN, not the PIN itself — keeps the actual code out of the
+// shipped source file. (This repo is public, so anyone can read app.js.)
+const PASSWORD_HASH = '02dd52d5e1d5ac61bf18491c23ac539ea31ea35ff561df2d918b7eb725181d20';
+
+async function sha256Hex(str) {
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 const EXERCISES = [
   'Bench Press','Squat','Deadlift','Overhead Press','Barbell Row','Pull Up','Chin Up',
@@ -147,16 +156,16 @@ let lockInput = '';
 function renderLockDots() {
   const el = document.getElementById('lock-dots');
   if (!el) return;
-  el.innerHTML = Array.from({ length: PASSWORD.length })
+  el.innerHTML = Array.from({ length: PASSWORD_LENGTH })
     .map((_, i) => `<div class="dot ${i < lockInput.length ? 'filled' : ''}"></div>`)
     .join('');
 }
 
 function lockKeyPress(digit) {
-  if (lockInput.length >= PASSWORD.length) return;
+  if (lockInput.length >= PASSWORD_LENGTH) return;
   lockInput += digit;
   renderLockDots();
-  if (lockInput.length === PASSWORD.length) checkPassword();
+  if (lockInput.length === PASSWORD_LENGTH) checkPassword();
 }
 
 function lockClear() {
@@ -171,8 +180,10 @@ function lockBackspace() {
   renderLockDots();
 }
 
-function checkPassword() {
-  if (lockInput === PASSWORD) {
+async function checkPassword() {
+  const attempt = lockInput;
+  const hash = await sha256Hex(attempt);
+  if (hash === PASSWORD_HASH) {
     sessionStorage.setItem('focus_unlocked', '1');
     unlockApp();
   } else {
