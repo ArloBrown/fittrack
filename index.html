@@ -3,240 +3,76 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<title>FitTrack</title>
-<meta name="theme-color" content="#0f172a">
+<title>Focus</title>
+<meta name="theme-color" content="#050506">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="FitTrack">
+<meta name="apple-mobile-web-app-title" content="Focus">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="app">
+
+<!-- ===================== LOCK SCREEN ===================== -->
+<div class="lock-screen" id="lock-screen">
+  <div class="lock-title">FOC<span>US</span></div>
+  <div class="lock-sub">Enter code to continue</div>
+  <div class="lock-dots" id="lock-dots"></div>
+  <div class="lock-keypad">
+    <button class="lock-key" onclick="lockKeyPress('1')">1</button>
+    <button class="lock-key" onclick="lockKeyPress('2')">2</button>
+    <button class="lock-key" onclick="lockKeyPress('3')">3</button>
+    <button class="lock-key" onclick="lockKeyPress('4')">4</button>
+    <button class="lock-key" onclick="lockKeyPress('5')">5</button>
+    <button class="lock-key" onclick="lockKeyPress('6')">6</button>
+    <button class="lock-key" onclick="lockKeyPress('7')">7</button>
+    <button class="lock-key" onclick="lockKeyPress('8')">8</button>
+    <button class="lock-key" onclick="lockKeyPress('9')">9</button>
+    <button class="lock-key wide" onclick="lockClear()">Clear</button>
+    <button class="lock-key" onclick="lockKeyPress('0')">0</button>
+    <button class="lock-key wide" onclick="lockBackspace()">⌫</button>
+  </div>
+  <div class="lock-error" id="lock-error"></div>
+</div>
+
+<div id="app" style="display:none;">
 
   <!-- ===================== HOME ===================== -->
   <div class="view" id="view-home">
     <div class="header">
       <div>
-        <h1>FitTrack</h1>
+        <h1>Focus</h1>
         <div class="sub" id="today-label"></div>
       </div>
-      <div class="header-icon">💪</div>
+      <button class="icon-btn" onclick="go('settings')">⚙️</button>
     </div>
 
     <div class="card vision-card" id="vision-card"></div>
 
-    <div class="grid-3" id="home-stats"></div>
-
-    <div class="card" id="home-streak-card" style="margin-top:12px;"></div>
-
     <div class="card">
-      <h3>Today</h3>
-      <div id="home-today-tasks"></div>
-    </div>
-
-    <div class="card">
-      <h3>Quick add</h3>
-      <div class="grid-3">
-        <button class="btn secondary small" style="width:100%" onclick="go('food','log')">🍽 Meal</button>
-        <button class="btn secondary small" style="width:100%" onclick="go('train','gym')">🏋 Gym</button>
-        <button class="btn secondary small" style="width:100%" onclick="go('train','sport')">🎾 Sport</button>
+      <h3>Calendar</h3>
+      <div class="cal-head">
+        <button class="icon-btn" onclick="calShiftMonth(-1)">‹</button>
+        <div class="cal-month" id="cal-month-label"></div>
+        <button class="icon-btn" onclick="calShiftMonth(1)">›</button>
       </div>
-      <div class="grid-2" style="margin-top:10px;">
-        <button class="btn secondary small" style="width:100%" onclick="go('work')">💼 Work task</button>
-        <button class="btn secondary small" style="width:100%" onclick="go('academics')">🎓 Academic task</button>
-      </div>
+      <div class="cal-grid" id="cal-dow-row"></div>
+      <div class="cal-grid" id="cal-grid" style="margin-top:4px;"></div>
+      <div class="cal-daydetail" id="cal-day-detail"></div>
     </div>
 
     <div class="card">
-      <h3>This week</h3>
-      <div class="chart-wrap small"><canvas id="chart-home-week"></canvas></div>
+      <h3>Consistency</h3>
+      <p class="plan-blurb" style="margin-bottom:2px;">Tasks completed &amp; sessions logged per day, last 30 days.</p>
+      <div class="chart-wrap"><canvas id="chart-consistency"></canvas></div>
     </div>
 
     <div class="card">
-      <h3>Badges</h3>
-      <div class="badge-grid" id="badge-grid"></div>
-    </div>
-  </div>
-
-  <!-- ===================== FOOD ===================== -->
-  <div class="view" id="view-food">
-    <div class="header">
-      <div><h1>Food</h1><div class="sub" id="food-date-label"></div></div>
-      <div class="header-icon">🍽</div>
-    </div>
-
-    <div class="pill-row" id="food-tabs">
-      <div class="pill active" data-tab="log">Today</div>
-      <div class="pill" data-tab="plans">Diet Plans</div>
-      <div class="pill" data-tab="history">History</div>
-    </div>
-
-    <!-- Food: Log -->
-    <div class="food-tab" id="food-log">
-      <div class="card">
-        <h3>Today's totals <span class="muted" id="food-goal-note"></span></h3>
-        <div class="grid-3">
-          <div class="stat"><div class="val" id="food-cal-val">0</div><div class="lbl">kcal</div></div>
-          <div class="stat"><div class="val" id="food-protein-val">0g</div><div class="lbl">protein</div></div>
-          <div class="stat"><div class="val" id="food-carb-val">0g</div><div class="lbl">carbs</div></div>
-        </div>
-        <div class="progress-bar"><div id="food-cal-bar" style="width:0%"></div></div>
-        <div class="chart-wrap small" style="margin-top:12px;"><canvas id="chart-macros"></canvas></div>
-      </div>
-
-      <div class="card">
-        <h3>Add food</h3>
-        <label>Quick-add common food</label>
-        <select id="preset-select"><option value="">— choose a preset (optional) —</option></select>
-        <label>Servings / multiplier</label>
-        <input type="number" id="preset-mult" value="1" min="0.25" step="0.25">
-        <label>Name</label>
-        <input type="text" id="meal-name" placeholder="e.g. Chicken & rice">
-        <div class="grid-3">
-          <div><label>Calories</label><input type="number" id="meal-cal" min="0"></div>
-          <div><label>Protein (g)</label><input type="number" id="meal-protein" min="0"></div>
-          <div><label>Carbs (g)</label><input type="number" id="meal-carb" min="0"></div>
-        </div>
-        <label>Fat (g)</label>
-        <input type="number" id="meal-fat" min="0">
-        <label>Meal type</label>
-        <select id="meal-type">
-          <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option>
-        </select>
-        <button class="btn" onclick="addMeal()">Add to today's log</button>
-      </div>
-
-      <div class="card">
-        <h3>Logged today</h3>
-        <div id="meal-list"></div>
-      </div>
-    </div>
-
-    <!-- Food: Plans -->
-    <div class="food-tab" id="food-plans" style="display:none;">
-      <div class="card">
-        <h3>Your stats (used to calculate targets)</h3>
-        <div class="grid-3">
-          <div><label>Weight (kg)</label><input type="number" id="profile-weight"></div>
-          <div><label>Height (cm)</label><input type="number" id="profile-height"></div>
-          <div><label>Age</label><input type="number" id="profile-age"></div>
-        </div>
-        <div class="row">
-          <div><label>Sex</label><select id="profile-sex"><option value="male">Male</option><option value="female">Female</option></select></div>
-          <div><label>Activity level</label>
-            <select id="profile-activity">
-              <option value="1.2">Sedentary</option>
-              <option value="1.375">Light (1-3x/wk)</option>
-              <option value="1.55" selected>Moderate (3-5x/wk)</option>
-              <option value="1.725">Active (6-7x/wk)</option>
-              <option value="1.9">Very active</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn secondary" onclick="saveProfile()">Save & recalculate</button>
-      </div>
-
-      <div class="pill-row" id="plan-tabs"></div>
-
-      <div class="card" id="plan-detail"></div>
-    </div>
-
-    <!-- Food: History -->
-    <div class="food-tab" id="food-history" style="display:none;">
-      <div class="card">
-        <h3>Calories — last 14 days</h3>
-        <div class="chart-wrap"><canvas id="chart-food-history"></canvas></div>
-      </div>
-      <div class="card">
-        <h3>Past days</h3>
-        <div id="food-history-list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================== TRAIN ===================== -->
-  <div class="view" id="view-train">
-    <div class="header">
-      <div><h1>Train</h1><div class="sub">Gym & sport sessions</div></div>
-      <div class="header-icon">🏋</div>
-    </div>
-
-    <div class="pill-row" id="train-tabs">
-      <div class="pill active" data-tab="gym">Gym</div>
-      <div class="pill" data-tab="sport">Sport</div>
-      <div class="pill" data-tab="progress">Progress</div>
-    </div>
-
-    <!-- Train: Gym -->
-    <div class="train-tab" id="train-gym">
-      <div class="card">
-        <h3>New gym session</h3>
-        <label>Date</label>
-        <input type="date" id="gym-date">
-        <div id="gym-exercise-list"></div>
-        <div class="row">
-          <select id="gym-exercise-select"></select>
-          <button class="btn secondary small" style="width:auto" onclick="addExerciseToSession()">+ Add exercise</button>
-        </div>
-        <label>Notes (optional)</label>
-        <textarea id="gym-notes" placeholder="How did it feel?"></textarea>
-        <button class="btn" onclick="saveGymSession()">Save session</button>
-      </div>
-
-      <div class="card">
-        <h3>Recent sessions</h3>
-        <div id="gym-history-list"></div>
-      </div>
-    </div>
-
-    <!-- Train: Sport -->
-    <div class="train-tab" id="train-sport" style="display:none;">
-      <div class="card">
-        <h3>New sport session</h3>
-        <label>Sport</label>
-        <select id="sport-select" onchange="renderSportFields()">
-          <option value="Running">🏃 Running</option>
-          <option value="Tennis">🎾 Tennis</option>
-          <option value="Golf">⛳ Golf</option>
-          <option value="Padel">🏓 Padel</option>
-        </select>
-        <label>Date</label>
-        <input type="date" id="sport-date">
-        <div id="sport-fields"></div>
-        <button class="btn" onclick="saveSportSession()">Save session</button>
-      </div>
-
-      <div class="card">
-        <h3>Recent sessions</h3>
-        <div id="sport-history-list"></div>
-      </div>
-    </div>
-
-    <!-- Train: Progress -->
-    <div class="train-tab" id="train-progress" style="display:none;">
-      <div class="card">
-        <h3>Gym progress</h3>
-        <label>Exercise</label>
-        <select id="progress-exercise-select" onchange="renderExerciseProgress()"></select>
-        <div class="chart-wrap"><canvas id="chart-exercise-progress"></canvas></div>
-        <div id="exercise-progress-stats" class="grid-3" style="margin-top:10px;"></div>
-      </div>
-      <div class="card">
-        <h3>Running pace</h3>
-        <div class="chart-wrap small"><canvas id="chart-running"></canvas></div>
-      </div>
-      <div class="card">
-        <h3>Golf scores</h3>
-        <div class="chart-wrap small"><canvas id="chart-golf"></canvas></div>
-      </div>
-      <div class="card">
-        <h3>Tennis & Padel record</h3>
-        <div class="chart-wrap small"><canvas id="chart-racket"></canvas></div>
-      </div>
+      <h3>Notes &amp; Reminders</h3>
+      <div id="home-notes-list"></div>
     </div>
   </div>
 
@@ -258,47 +94,295 @@
         <button class="btn ghost small" style="width:100%" onclick="setQuickDate('work','tomorrow')">Tomorrow</button>
         <button class="btn ghost small" style="width:100%" onclick="setQuickDate('work','week')">Next week</button>
       </div>
-      <label>Time goal in hours (optional)</label>
-      <input type="number" id="work-task-goal" min="0" step="0.5" placeholder="e.g. 5">
-      <label>Notes (optional)</label>
-      <textarea id="work-task-notes"></textarea>
+      <label>Length of time (hours)</label>
+      <input type="number" id="work-task-duration" min="0" step="0.25" placeholder="e.g. 2">
       <button class="btn" onclick="addTask('work')">Add task</button>
     </div>
 
     <div class="card">
-      <h3>Your tasks</h3>
+      <h3>Today</h3>
+      <div id="work-today-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Upcoming week</h3>
+      <div class="week-strip" id="work-week-strip"></div>
+    </div>
+
+    <div class="card">
+      <h3>All tasks</h3>
       <div id="work-task-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Notes</h3>
+      <textarea id="work-notes" style="min-height:100px;" placeholder="Freeform work notes..." onchange="saveWorkNotes()"></textarea>
     </div>
   </div>
 
-  <!-- ===================== ACADEMICS ===================== -->
-  <div class="view" id="view-academics">
+  <!-- ===================== FINANCE ===================== -->
+  <div class="view" id="view-finance">
     <div class="header">
-      <div><h1>Academics</h1><div class="sub">Reading, assignments & study</div></div>
-      <div class="header-icon">🎓</div>
+      <div><h1>Finance</h1><div class="sub">Investments, spending &amp; goals</div></div>
+      <div class="header-icon">💰</div>
     </div>
 
     <div class="card">
-      <h3>Add a task</h3>
-      <label>Task</label>
-      <input type="text" id="academics-task-title" placeholder="e.g. Read Chapter 4, draft literature review">
-      <label>Due</label>
-      <input type="date" id="academics-task-date">
-      <div class="row" style="margin-top:6px;">
-        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','today')">Today</button>
-        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','tomorrow')">Tomorrow</button>
-        <button class="btn ghost small" style="width:100%" onclick="setQuickDate('academics','week')">Next week</button>
+      <h3>Investments</h3>
+      <div id="investment-list"></div>
+      <label>Name</label>
+      <input type="text" id="inv-name" placeholder="e.g. S&amp;P 500 ETF">
+      <div class="grid-2">
+        <div><label>Amount invested</label><input type="number" id="inv-invested" min="0"></div>
+        <div><label>Current value</label><input type="number" id="inv-current" min="0"></div>
       </div>
-      <label>Time goal in hours (optional)</label>
-      <input type="number" id="academics-task-goal" min="0" step="0.5" placeholder="e.g. 3">
-      <label>Notes (optional)</label>
-      <textarea id="academics-task-notes"></textarea>
-      <button class="btn" onclick="addTask('academics')">Add task</button>
+      <button class="btn secondary" onclick="addInvestment()">Add investment</button>
     </div>
 
     <div class="card">
-      <h3>Your tasks</h3>
-      <div id="academics-task-list"></div>
+      <h3>Weekly Spending</h3>
+      <label>Weekly budget</label>
+      <input type="number" id="weekly-budget-input" min="0" onchange="saveWeeklyBudget()">
+      <div class="progress-bar" id="weekly-spend-bar" style="margin-top:10px;"><div style="width:0%"></div></div>
+      <div class="meta" id="weekly-spend-label" style="margin-top:4px;color:var(--muted);font-size:12px;"></div>
+      <label style="margin-top:14px;">Add spending</label>
+      <input type="text" id="spend-name" placeholder="e.g. Food shop">
+      <div class="grid-2">
+        <div><label>Amount</label><input type="number" id="spend-amount" min="0"></div>
+        <div><label>Date</label><input type="date" id="spend-date"></div>
+      </div>
+      <button class="btn secondary" onclick="addSpending()">Log spending</button>
+      <div id="spend-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Potential Purchases</h3>
+      <div id="purchase-list"></div>
+      <label>Item</label>
+      <input type="text" id="purchase-name" placeholder="e.g. New running shoes">
+      <div class="grid-2">
+        <div><label>Price</label><input type="number" id="purchase-price" min="0"></div>
+        <div><label>Notes</label><input type="text" id="purchase-notes"></div>
+      </div>
+      <button class="btn secondary" onclick="addPurchase()">Add to list</button>
+    </div>
+
+    <div class="card">
+      <h3>Savings Goals</h3>
+      <div id="savings-list"></div>
+      <label>Goal name</label>
+      <input type="text" id="savings-name" placeholder="e.g. Holiday fund">
+      <label>Target amount</label>
+      <input type="number" id="savings-target" min="0">
+      <button class="btn secondary" onclick="addSavingsGoal()">Add goal</button>
+    </div>
+
+    <div class="card">
+      <h3>Spending Over Time</h3>
+      <div class="chart-wrap small"><canvas id="chart-spending"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ===================== SPORT ===================== -->
+  <div class="view" id="view-sport">
+    <div class="header">
+      <div><h1>Sport</h1><div class="sub">Gym, run &amp; match tracking</div></div>
+      <div class="header-icon">🏆</div>
+    </div>
+
+    <div class="subnav" id="sport-subnav">
+      <div class="subnav-btn active" data-sub="gym" onclick="selectSportSub('gym')"><span class="si">🏋</span>Gym</div>
+      <div class="subnav-btn" data-sub="run" onclick="selectSportSub('run')"><span class="si">🏃</span>Run</div>
+      <div class="subnav-btn" data-sub="match" onclick="selectSportSub('match')"><span class="si">🎾</span>Sport</div>
+    </div>
+
+    <!-- Gym -->
+    <div class="sport-sub" id="sport-sub-gym">
+      <div class="card">
+        <h3>My Split</h3>
+        <div id="split-list"></div>
+        <label>New split day name</label>
+        <input type="text" id="split-day-name" placeholder="e.g. Push Day">
+        <button class="btn secondary" onclick="addSplitDay()">Add split day</button>
+      </div>
+
+      <div class="card">
+        <h3>New gym session</h3>
+        <label>Date</label>
+        <input type="date" id="gym-date">
+        <label>Start from split (optional)</label>
+        <select id="split-start-select"><option value="">— none —</option></select>
+        <button class="btn ghost small" onclick="startFromSplit()">Load split exercises</button>
+        <div id="gym-exercise-list" style="margin-top:10px;"></div>
+        <div class="row">
+          <select id="gym-exercise-select"></select>
+          <button class="btn secondary small" style="width:auto" onclick="addExerciseToSession()">+ Add exercise</button>
+        </div>
+        <label>Notes (optional)</label>
+        <textarea id="gym-notes"></textarea>
+        <button class="btn" onclick="saveGymSession()">Save session</button>
+      </div>
+
+      <div class="card">
+        <h3>Progress</h3>
+        <label>Exercise</label>
+        <select id="progress-exercise-select" onchange="renderExerciseProgress()"></select>
+        <div class="chart-wrap"><canvas id="chart-exercise-progress"></canvas></div>
+        <div id="exercise-progress-stats" class="grid-3" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Recent sessions</h3>
+        <div id="gym-history-list"></div>
+      </div>
+    </div>
+
+    <!-- Run -->
+    <div class="sport-sub" id="sport-sub-run" style="display:none;">
+      <div class="card">
+        <h3>Goal</h3>
+        <textarea id="run-goal-input" style="min-height:60px;" placeholder="e.g. Sub-50 minute 10k by October" onchange="saveRunGoal()"></textarea>
+      </div>
+
+      <div class="card">
+        <h3>Log a run</h3>
+        <label>Date</label>
+        <input type="date" id="run-date">
+        <label>Distance (km)</label>
+        <input type="number" id="run-distance" step="0.01" min="0">
+        <div class="row">
+          <div><label>Time — minutes</label><input type="number" id="run-time-min" min="0"></div>
+          <div><label>Time — seconds</label><input type="number" id="run-time-sec" min="0" max="59"></div>
+        </div>
+        <label>Notes (optional)</label>
+        <textarea id="run-notes"></textarea>
+        <button class="btn" onclick="saveRun()">Save run</button>
+      </div>
+
+      <div class="card">
+        <h3>Progress</h3>
+        <div class="chart-wrap"><canvas id="chart-run-progress"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>Recent runs</h3>
+        <div id="run-history-list"></div>
+      </div>
+    </div>
+
+    <!-- Match (golf/tennis/padel) -->
+    <div class="sport-sub" id="sport-sub-match" style="display:none;">
+      <div class="card">
+        <h3>Log a session</h3>
+        <label>Sport</label>
+        <select id="match-select" onchange="renderMatchFields()">
+          <option value="Golf">⛳ Golf</option>
+          <option value="Tennis">🎾 Tennis</option>
+          <option value="Padel">🏓 Padel</option>
+        </select>
+        <label>Date</label>
+        <input type="date" id="match-date">
+        <div id="match-fields"></div>
+        <button class="btn" onclick="saveMatch()">Save session</button>
+      </div>
+
+      <div class="card">
+        <h3>Golf scores</h3>
+        <div class="chart-wrap small"><canvas id="chart-golf"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Tennis &amp; Padel record</h3>
+        <div class="chart-wrap small"><canvas id="chart-racket"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>Recent sessions</h3>
+        <div id="match-history-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MENTAL ===================== -->
+  <div class="view" id="view-mental">
+    <div class="header">
+      <div><h1>Mental</h1><div class="sub">Books, memory &amp; fun</div></div>
+      <div class="header-icon">🧠</div>
+    </div>
+
+    <div class="card vision-card">
+      <h3>My Goals</h3>
+      <textarea id="mental-goal-input" style="min-height:70px;" placeholder="What are you working on mentally?" onchange="saveMentalGoal()"></textarea>
+    </div>
+
+    <div class="subnav" id="mental-subnav">
+      <div class="subnav-btn active" data-sub="books" onclick="selectMentalSub('books')"><span class="si">📚</span>Books</div>
+      <div class="subnav-btn" data-sub="memory" onclick="selectMentalSub('memory')"><span class="si">🧩</span>Memory</div>
+      <div class="subnav-btn" data-sub="fun" onclick="selectMentalSub('fun')"><span class="si">🎯</span>Fun</div>
+    </div>
+
+    <!-- Books -->
+    <div class="mental-sub" id="mental-sub-books">
+      <div class="card">
+        <h3>Log a book you've read</h3>
+        <label>Title</label>
+        <input type="text" id="book-title">
+        <label>Author (optional)</label>
+        <input type="text" id="book-author">
+        <label>Date finished</label>
+        <input type="date" id="book-date">
+        <label>Notes / important parts</label>
+        <textarea id="book-notes" placeholder="Key takeaways, quotes, ideas..."></textarea>
+        <button class="btn" onclick="addBook()">Add book</button>
+      </div>
+      <div class="card">
+        <h3>Read</h3>
+        <div id="book-read-list"></div>
+      </div>
+      <div class="card">
+        <h3>Want to read</h3>
+        <div id="book-toread-list"></div>
+        <label>Title</label>
+        <input type="text" id="toread-title">
+        <label>Notes (optional)</label>
+        <input type="text" id="toread-notes">
+        <button class="btn secondary" onclick="addToRead()">Add to list</button>
+      </div>
+    </div>
+
+    <!-- Memory training -->
+    <div class="mental-sub" id="mental-sub-memory" style="display:none;">
+      <div class="card">
+        <h3>Log a memory training session</h3>
+        <label>Date</label>
+        <input type="date" id="memory-date">
+        <label>Duration (minutes)</label>
+        <input type="number" id="memory-duration" min="0">
+        <label>Notes</label>
+        <textarea id="memory-notes"></textarea>
+        <button class="btn" onclick="addMemorySession()">Add session</button>
+      </div>
+      <div class="card">
+        <h3>History</h3>
+        <div id="memory-list"></div>
+      </div>
+    </div>
+
+    <!-- Fun -->
+    <div class="mental-sub" id="mental-sub-fun" style="display:none;">
+      <div class="card">
+        <h3>Log an activity</h3>
+        <label>Activity</label>
+        <input type="text" id="fun-name" placeholder="e.g. Chess, painting, puzzle">
+        <label>Date</label>
+        <input type="date" id="fun-date">
+        <label>Notes</label>
+        <textarea id="fun-notes"></textarea>
+        <button class="btn" onclick="addFunActivity()">Add activity</button>
+      </div>
+      <div class="card">
+        <h3>History</h3>
+        <div id="fun-list"></div>
+      </div>
     </div>
   </div>
 
@@ -310,12 +394,8 @@
     </div>
 
     <div class="card">
-      <h3>Body weight log</h3>
-      <div class="row">
-        <input type="number" id="bw-input" placeholder="Weight (kg)">
-        <button class="btn small" style="width:auto" onclick="logBodyweight()">Log</button>
-      </div>
-      <div class="chart-wrap small"><canvas id="chart-bodyweight"></canvas></div>
+      <h3>Lock</h3>
+      <button class="btn secondary" onclick="lockNow()">Lock app now</button>
     </div>
 
     <div class="card">
@@ -331,17 +411,18 @@
       <h3>Reset</h3>
       <button class="btn danger" onclick="resetAllData()">Erase all data</button>
     </div>
+
+    <button class="btn ghost" onclick="go('home')">← Back to Home</button>
   </div>
 
 </div>
 
-<div class="bottom-nav">
+<div class="bottom-nav" id="bottom-nav">
   <button class="nav-btn active" data-view="home" onclick="go('home')"><span class="ni">🏠</span>Home</button>
-  <button class="nav-btn" data-view="food" onclick="go('food')"><span class="ni">🍽</span>Food</button>
-  <button class="nav-btn" data-view="train" onclick="go('train')"><span class="ni">🏋</span>Train</button>
   <button class="nav-btn" data-view="work" onclick="go('work')"><span class="ni">💼</span>Work</button>
-  <button class="nav-btn" data-view="academics" onclick="go('academics')"><span class="ni">🎓</span>Study</button>
-  <button class="nav-btn" data-view="settings" onclick="go('settings')"><span class="ni">⚙️</span>Settings</button>
+  <button class="nav-btn" data-view="finance" onclick="go('finance')"><span class="ni">💰</span>Finance</button>
+  <button class="nav-btn" data-view="sport" onclick="go('sport')"><span class="ni">🏆</span>Sport</button>
+  <button class="nav-btn" data-view="mental" onclick="go('mental')"><span class="ni">🧠</span>Mental</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" async></script>

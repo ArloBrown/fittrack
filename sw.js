@@ -1,6 +1,6 @@
 // Bump this version string any time app files change, so old phones purge their
 // stale cache instead of silently keeping it forever.
-const CACHE = 'fittrack-cache-v2';
+const CACHE = 'focus-cache-v1';
 const ASSETS = [
   './',
   './index.html',

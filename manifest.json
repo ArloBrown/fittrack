@@ -1,12 +1,12 @@
 {
-  "name": "FitTrack",
-  "short_name": "FitTrack",
-  "description": "Personal food, gym and sport tracker",
+  "name": "Focus",
+  "short_name": "Focus",
+  "description": "Personal work, finance, sport and mental tracker",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#050506",
+  "theme_color": "#050506",
   "orientation": "portrait",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },

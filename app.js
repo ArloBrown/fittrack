@@ -1,11 +1,10 @@
 /* ============================================================
-   FitTrack — local-only food / gym / sport tracker
+   FOCUS — personal Work / Finance / Sport / Mental tracker
    All data lives in localStorage on this device only.
    ============================================================ */
 
-const STORAGE_KEY = 'fitTrackData_v1';
-
-/* ---------------- Reference data ---------------- */
+const STORAGE_KEY = 'focusAppData_v1';
+const PASSWORD = '061002';
 
 const EXERCISES = [
   'Bench Press','Squat','Deadlift','Overhead Press','Barbell Row','Pull Up','Chin Up',
@@ -14,115 +13,55 @@ const EXERCISES = [
   'Dumbbell Row','Cable Fly','Face Pull'
 ];
 
-const FOOD_PRESETS = [
-  { name:'Chicken Breast (100g, cooked)', cal:165, protein:31,  carbs:0,  fat:3.6 },
-  { name:'White Rice (100g, cooked)',     cal:130, protein:2.7, carbs:28, fat:0.3 },
-  { name:'Egg (1 large)',                 cal:78,  protein:6.3, carbs:0.6,fat:5.3 },
-  { name:'Oats (40g dry)',                cal:150, protein:5.3, carbs:27, fat:2.7 },
-  { name:'Banana (medium)',               cal:105, protein:1.3, carbs:27, fat:0.4 },
-  { name:'Greek Yogurt (170g, plain)',    cal:100, protein:17,  carbs:6,  fat:0.7 },
-  { name:'Salmon (100g, cooked)',         cal:208, protein:20,  carbs:0,  fat:13  },
-  { name:'Avocado (half)',                cal:120, protein:1.5, carbs:6,  fat:11  },
-  { name:'Almonds (28g)',                 cal:164, protein:6,   carbs:6,  fat:14  },
-  { name:'Sweet Potato (150g, baked)',    cal:129, protein:2.3, carbs:30, fat:0.2 },
-  { name:'Broccoli (100g)',               cal:35,  protein:2.4, carbs:7,  fat:0.4 },
-  { name:'Olive Oil (1 tbsp)',            cal:119, protein:0,   carbs:0,  fat:13.5},
-  { name:'Peanut Butter (2 tbsp)',        cal:190, protein:8,   carbs:6,  fat:16  },
-  { name:'Whey Protein (1 scoop)',        cal:120, protein:24,  carbs:3,  fat:1.5 },
-  { name:'White Bread (1 slice)',         cal:80,  protein:2.7, carbs:15, fat:1   },
-  { name:'Milk (250ml, semi-skimmed)',    cal:120, protein:8.5, carbs:12, fat:4.5 },
-  { name:'Cheddar Cheese (30g)',          cal:120, protein:7.5, carbs:0.3,fat:10  },
-  { name:'Tofu (100g, firm)',             cal:144, protein:15.5,carbs:3,  fat:8.7 },
-  { name:'Lentils (100g, cooked)',        cal:116, protein:9,   carbs:20, fat:0.4 },
-  { name:'Apple (medium)',                cal:95,  protein:0.5, carbs:25, fat:0.3 }
-];
-
-// proteinPerKg / fatPct sourced from ISSN + common evidence-based ranges
-// (protein 1.4-2.4 g/kg depending on goal; ~30% protein / 30% fat for
-// cutting & bulking; keto ~70/25/5 split).
-const DIET_PLANS = {
-  balanced: {
-    label: 'Balanced / Maintenance',
-    proteinPerKg: 1.8, fatPct: 0.30, calorieAdjust: 0,
-    blurb: 'A steady, sustainable split for maintaining weight while supporting training — roughly 30% protein, 40% carbs, 30% fat, at maintenance calories.',
-    meals: {
-      Breakfast: ['Porridge oats with banana and a spoon of peanut butter','Greek yogurt with berries and a handful of granola','Scrambled eggs on wholegrain toast with avocado'],
-      Lunch: ['Grilled chicken with rice and mixed vegetables','Tuna and bean salad with olive oil dressing','Turkey and salad wrap with a side of fruit'],
-      Dinner: ['Salmon, sweet potato and broccoli','Lean beef stir-fry with noodles and vegetables','Tofu and vegetable curry with brown rice'],
-      Snacks: ['Handful of almonds','Cottage cheese with fruit','Rice cakes with peanut butter']
-    }
-  },
-  fatloss: {
-    label: 'Fat Loss / Cutting',
-    proteinPerKg: 2.2, fatPct: 0.30, calorieAdjust: -0.20,
-    blurb: 'Higher protein (to protect muscle) with a moderate ~20% calorie deficit below maintenance — the combination most consistently linked to fat loss without muscle loss.',
-    meals: {
-      Breakfast: ['Egg white omelette with spinach and one whole egg','Greek yogurt with berries, no granola','Protein shake with a small banana'],
-      Lunch: ['Grilled chicken breast with a large salad, light dressing','Cottage cheese, tomato and cucumber salad','Turkey slices with mixed greens and balsamic'],
-      Dinner: ['White fish with roasted vegetables','Lean turkey mince with courgette noodles','Tofu stir-fry with plenty of low-calorie vegetables'],
-      Snacks: ['Cucumber and a small amount of hummus','A boiled egg','Handful of berries']
-    }
-  },
-  musclegain: {
-    label: 'Muscle Gain / Bulking',
-    proteinPerKg: 2.0, fatPct: 0.30, calorieAdjust: 0.10,
-    blurb: 'A modest ~10% calorie surplus above maintenance with enough protein and carbs to fuel training and recovery.',
-    meals: {
-      Breakfast: ['Oats with whey protein, peanut butter and banana','3-4 whole eggs with toast and avocado','Greek yogurt, granola, honey and mixed nuts'],
-      Lunch: ['Chicken and rice bowl with extra rice','Beef and bean burrito with cheese','Salmon, quinoa and roasted vegetables'],
-      Dinner: ['Steak with baked potato and vegetables','Pasta with turkey mince ragu','Tofu and chickpea curry with rice and naan'],
-      Snacks: ['Protein shake with milk and oats','Trail mix','Peanut butter sandwich']
-    }
-  },
-  highprotein: {
-    label: 'High Protein',
-    proteinPerKg: 2.4, fatPct: 0.25, calorieAdjust: 0,
-    blurb: 'Protein-forward eating (aiming for 30g+ per meal) at maintenance calories — useful for body recomposition or general health, independent of a bulk or cut.',
-    meals: {
-      Breakfast: ['Protein pancakes with Greek yogurt','Egg and cottage cheese scramble','Whey protein oats with mixed berries'],
-      Lunch: ['Grilled chicken, quinoa and greens','Tuna salad with extra chickpeas','Turkey chilli with beans'],
-      Dinner: ['Salmon with a large portion of vegetables','Lean beef mince with lentils','Prawn stir-fry with edamame'],
-      Snacks: ['Cottage cheese','Protein shake','Boiled eggs']
-    }
-  },
-  keto: {
-    label: 'Low Carb / Keto',
-    proteinPerKg: 1.6, fatPct: 0.70, calorieAdjust: 0, carbCapG: 25,
-    blurb: 'Very low carb (kept under ~25g/day), high fat, moderate protein — roughly a 70% fat / 25% protein / 5% carb split.',
-    meals: {
-      Breakfast: ['Scrambled eggs cooked in butter with cheese','Avocado with bacon and eggs','Full-fat Greek yogurt with a few nuts'],
-      Lunch: ['Chicken Caesar salad, no croutons, extra dressing','Tuna salad with olive oil and avocado','Cheese and cold-cut lettuce wraps'],
-      Dinner: ['Steak with buttered green vegetables','Salmon with creamy spinach','Pork chops with cauliflower mash'],
-      Snacks: ['Cheese cubes','Handful of macadamia nuts','Celery with cream cheese']
-    }
-  }
-};
-
 /* ---------------- State ---------------- */
 
 function defaultState() {
   return {
-    profile: { weight: 75, height: 175, age: 30, sex: 'male', activity: 1.55 },
-    food: { logs: [], currentPlan: 'balanced' },
-    gym: { sessions: [] },
-    sport: { sessions: [] },
-    bodyweight: [],
     vision: { text: '', updatedAt: null },
-    work: { tasks: [] },
-    academics: { tasks: [] }
+    homeNotes: ['', '', '', '', ''],
+    work: { tasks: [], notes: '' },
+    finance: {
+      investments: [],
+      weeklyBudget: 0,
+      spending: [],
+      purchases: [],
+      savingsGoals: []
+    },
+    sport: {
+      split: [],
+      gymSessions: [],
+      runGoal: '',
+      runs: [],
+      matches: []
+    },
+    mental: {
+      goal: '',
+      booksRead: [],
+      toRead: [],
+      memorySessions: [],
+      funActivities: []
+    }
   };
 }
 
 let state = loadState();
 
 function loadState() {
+  const def = defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    return Object.assign(defaultState(), parsed);
+    if (!raw) return def;
+    const parsed = JSON.parse(raw) || {};
+    return {
+      vision: Object.assign(def.vision, parsed.vision),
+      homeNotes: (parsed.homeNotes && parsed.homeNotes.length === 5) ? parsed.homeNotes : def.homeNotes,
+      work: Object.assign(def.work, parsed.work),
+      finance: Object.assign(def.finance, parsed.finance),
+      sport: Object.assign(def.sport, parsed.sport),
+      mental: Object.assign(def.mental, parsed.mental)
+    };
   } catch (e) {
-    return defaultState();
+    return def;
   }
 }
 
@@ -143,6 +82,10 @@ function niceDate(ds) {
   const d = new Date(ds + 'T00:00:00');
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
+function niceDateLong(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
 function estimate1RM(weight, reps) {
   if (reps <= 1) return weight;
   return weight * (1 + reps / 30);
@@ -154,6 +97,15 @@ function toast(msg) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2400);
 }
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str == null ? '' : String(str);
+  return d.innerHTML;
+}
+function escapeAttr(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 /* ---------------- Chart helpers ---------------- */
 
@@ -161,14 +113,12 @@ const charts = {};
 let chartDefaultsApplied = false;
 function applyChartDefaultsOnce() {
   if (chartDefaultsApplied || typeof Chart === 'undefined') return;
-  Chart.defaults.color = '#94a3b8';
-  Chart.defaults.borderColor = '#243044';
+  Chart.defaults.color = '#8b8b91';
+  Chart.defaults.borderColor = '#2b2b2f';
   Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
   chartDefaultsApplied = true;
 }
 function upsertChart(canvasId, config) {
-  // Chart.js loads from a CDN with `async`, independently of app.js, so it may
-  // not be ready yet on a slow connection — skip silently rather than block anything.
   if (typeof Chart === 'undefined') return null;
   applyChartDefaultsOnce();
   const el = document.getElementById(canvasId);
@@ -179,7 +129,7 @@ function upsertChart(canvasId, config) {
   } catch (e) { return null; }
   return charts[canvasId];
 }
-function emptyChart(canvasId, message) {
+function emptyChart(canvasId) {
   const el = document.getElementById(canvasId);
   if (!el) return;
   if (charts[canvasId]) { charts[canvasId].destroy(); delete charts[canvasId]; }
@@ -189,169 +139,92 @@ function emptyChart(canvasId, message) {
 }
 
 /* ============================================================
+   LOCK SCREEN
+   ============================================================ */
+
+let lockInput = '';
+
+function renderLockDots() {
+  const el = document.getElementById('lock-dots');
+  if (!el) return;
+  el.innerHTML = Array.from({ length: PASSWORD.length })
+    .map((_, i) => `<div class="dot ${i < lockInput.length ? 'filled' : ''}"></div>`)
+    .join('');
+}
+
+function lockKeyPress(digit) {
+  if (lockInput.length >= PASSWORD.length) return;
+  lockInput += digit;
+  renderLockDots();
+  if (lockInput.length === PASSWORD.length) checkPassword();
+}
+
+function lockClear() {
+  lockInput = '';
+  renderLockDots();
+  const err = document.getElementById('lock-error');
+  if (err) err.textContent = '';
+}
+
+function lockBackspace() {
+  lockInput = lockInput.slice(0, -1);
+  renderLockDots();
+}
+
+function checkPassword() {
+  if (lockInput === PASSWORD) {
+    sessionStorage.setItem('focus_unlocked', '1');
+    unlockApp();
+  } else {
+    const err = document.getElementById('lock-error');
+    if (err) err.textContent = 'Incorrect code';
+    setTimeout(() => { lockInput = ''; renderLockDots(); if (err) err.textContent = ''; }, 500);
+  }
+}
+
+function lockNow() {
+  sessionStorage.removeItem('focus_unlocked');
+  location.reload();
+}
+
+function unlockApp() {
+  const lockEl = document.getElementById('lock-screen');
+  const appEl = document.getElementById('app');
+  if (lockEl) lockEl.style.display = 'none';
+  if (appEl) appEl.style.display = '';
+  initApp();
+}
+
+/* ============================================================
    NAVIGATION
    ============================================================ */
 
-function go(view, subtab) {
+function go(view) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + view).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
 
   if (view === 'home') renderHome();
-  if (view === 'food') { renderFoodLog(); renderPlans(); renderFoodHistory(); }
-  if (view === 'train') { renderGymHistory(); renderSportHistory(); renderProgressAll(); }
-  if (view === 'work') renderTaskTab('work');
-  if (view === 'academics') renderTaskTab('academics');
-  if (view === 'settings') renderBodyweightChart();
-
-  if (subtab) {
-    if (view === 'food') selectFoodTab(subtab);
-    if (view === 'train') selectTrainTab(subtab);
-  }
-}
-
-function selectFoodTab(tab) {
-  document.querySelectorAll('#food-tabs .pill').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
-  ['log', 'plans', 'history'].forEach(t => {
-    document.getElementById('food-' + t).style.display = (t === tab) ? '' : 'none';
-  });
-  if (tab === 'plans') renderPlans();
-  if (tab === 'history') renderFoodHistory();
-  if (tab === 'log') renderFoodLog();
-}
-
-function selectTrainTab(tab) {
-  document.querySelectorAll('#train-tabs .pill').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
-  ['gym', 'sport', 'progress'].forEach(t => {
-    document.getElementById('train-' + t).style.display = (t === tab) ? '' : 'none';
-  });
-  if (tab === 'progress') renderProgressAll();
-  if (tab === 'sport') { renderSportFields(); renderSportHistory(); }
-  if (tab === 'gym') renderGymHistory();
+  if (view === 'work') renderWorkTab();
+  if (view === 'finance') renderFinanceTab();
+  if (view === 'sport') { renderGymHistory(); renderRunTab(); renderMatchHistory(); renderGolfChart(); renderRacketChart(); renderExerciseProgress(); }
+  if (view === 'mental') renderMentalTab();
 }
 
 /* ============================================================
-   HOME
+   HOME — vision, calendar, consistency, notes
    ============================================================ */
-
-function allActivityDates() {
-  const s = new Set();
-  state.gym.sessions.forEach(x => s.add(x.date));
-  state.sport.sessions.forEach(x => s.add(x.date));
-  return s;
-}
-
-function computeStreak() {
-  const dates = allActivityDates();
-  let d = new Date();
-  if (!dates.has(dateStr(d))) d.setDate(d.getDate() - 1); // grace for "today not logged yet"
-  let streak = 0;
-  while (dates.has(dateStr(d))) {
-    streak++;
-    d.setDate(d.getDate() - 1);
-  }
-  return streak;
-}
 
 function renderHome() {
-  document.getElementById('today-label').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-
+  const label = document.getElementById('today-label');
+  if (label) label.textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   renderVision();
-  renderTodayTasksWidget();
-
-  const streak = computeStreak();
-  const now = new Date();
-  const weekAgo = new Date(); weekAgo.setDate(now.getDate() - 6);
-  const weekAgoStr = dateStr(weekAgo);
-
-  const sessionsThisWeek = state.gym.sessions.filter(s => s.date >= weekAgoStr).length +
-                            state.sport.sessions.filter(s => s.date >= weekAgoStr).length;
-
-  const calsByDay = {};
-  state.food.logs.forEach(l => { calsByDay[l.date] = (calsByDay[l.date] || 0) + l.cal; });
-  let daysWithFood = 0, calSum = 0;
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(); d.setDate(now.getDate() - i);
-    const ds = dateStr(d);
-    if (calsByDay[ds]) { daysWithFood++; calSum += calsByDay[ds]; }
-  }
-  const avgCal = daysWithFood ? r0(calSum / daysWithFood) : null;
-
-  document.getElementById('home-stats').innerHTML = `
-    <div class="stat"><div class="val">${streak}🔥</div><div class="lbl">day streak</div></div>
-    <div class="stat"><div class="val">${sessionsThisWeek}</div><div class="lbl">sessions / 7d</div></div>
-    <div class="stat"><div class="val">${avgCal === null ? '–' : avgCal}</div><div class="lbl">avg kcal/d</div></div>
-  `;
-
-  const streakCard = document.getElementById('home-streak-card');
-  if (streak === 0) {
-    streakCard.innerHTML = `<h3>Get moving</h3><div class="empty">Log a gym or sport session today to start your streak.</div>`;
-  } else {
-    streakCard.innerHTML = `<h3>🔥 ${streak}-day streak</h3><div class="plan-blurb" style="margin:0;">Keep logging a session every day to keep it alive.</div>`;
-  }
-
-  // Week bar chart (gym vs sport count per day, last 7 days)
-  const labels = [], gymData = [], sportData = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(); d.setDate(now.getDate() - i);
-    const ds = dateStr(d);
-    labels.push(d.toLocaleDateString(undefined, { weekday: 'short' }));
-    gymData.push(state.gym.sessions.filter(s => s.date === ds).length);
-    sportData.push(state.sport.sessions.filter(s => s.date === ds).length);
-  }
-  upsertChart('chart-home-week', {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [
-        { label: 'Gym', data: gymData, backgroundColor: '#22d3ee', stack: 's' },
-        { label: 'Sport', data: sportData, backgroundColor: '#a78bfa', stack: 's' }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } },
-      plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } }
-    }
-  });
-
-  renderBadges();
+  renderCalendar();
+  renderConsistencyChart();
+  renderHomeNotes();
 }
-
-function renderBadges() {
-  const totalSets = state.gym.sessions.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.length, 0), 0);
-  const totalPRs = state.gym.sessions.reduce((a, s) => a + s.exercises.filter(e => e.isPR).length, 0);
-  const running = state.sport.sessions.filter(s => s.sport === 'Running');
-  const golf = state.sport.sessions.filter(s => s.sport === 'Golf');
-  const racket = state.sport.sessions.filter(s => s.sport === 'Tennis' || s.sport === 'Padel');
-  const streak = computeStreak();
-  const tasksDone = state.work.tasks.filter(t => t.done).length + state.academics.tasks.filter(t => t.done).length;
-
-  const badges = [
-    { icon: '🥇', label: 'First Workout', earned: state.gym.sessions.length >= 1 },
-    { icon: '🔥', label: '7-Day Streak', earned: streak >= 7 },
-    { icon: '💯', label: '100 Sets', earned: totalSets >= 100 },
-    { icon: '🏆', label: '5 PRs', earned: totalPRs >= 5 },
-    { icon: '🏃', label: '5K Run', earned: running.some(r => r.distance >= 5) },
-    { icon: '🚀', label: '10K Run', earned: running.some(r => r.distance >= 10) },
-    { icon: '⛳', label: 'Broke 100', earned: golf.some(g => g.score < 100) },
-    { icon: '🎾', label: 'First Match', earned: racket.length >= 1 },
-    { icon: '✅', label: '10 Tasks Done', earned: tasksDone >= 10 },
-    { icon: '📜', label: 'Vision Set', earned: !!(state.vision && state.vision.text && state.vision.text.trim()) }
-  ];
-
-  document.getElementById('badge-grid').innerHTML = badges.map(b => `
-    <div class="badge ${b.earned ? 'earned' : ''}">
-      <span class="bi">${b.icon}</span>${b.label}
-    </div>`).join('');
-}
-
-/* ============================================================
-   VISION — the "manifestation" goal pinned to Home
-   ============================================================ */
 
 let visionEditing = false;
-
 function toggleVisionEdit() { visionEditing = true; renderVision(); }
 function cancelVisionEdit() { visionEditing = false; renderVision(); }
 
@@ -361,7 +234,6 @@ function saveVision() {
   save();
   visionEditing = false;
   renderVision();
-  renderBadges();
 }
 
 function renderVision() {
@@ -371,9 +243,9 @@ function renderVision() {
 
   if (visionEditing) {
     el.innerHTML = `
-      <h3>✨ My Vision</h3>
-      <p class="plan-blurb" style="margin-top:0;">Describe the future you're working toward — as vivid and specific as you like. This sits at the top of your Home screen as a daily reminder of why the rest of this app matters.</p>
-      <textarea id="vision-input" style="min-height:130px;" placeholder="A year from now, I am...">${v.text || ''}</textarea>
+      <h3>Manifestation</h3>
+      <p class="plan-blurb" style="margin-top:0;">Describe the future you're working toward. This sits at the top of Home as a daily reminder of why everything else here matters.</p>
+      <textarea id="vision-input" style="min-height:130px;" placeholder="A year from now, I am...">${escapeHtml(v.text || '')}</textarea>
       <div class="row" style="margin-top:10px;">
         <button class="btn" onclick="saveVision()">Save</button>
         <button class="btn secondary" onclick="cancelVisionEdit()">Cancel</button>
@@ -384,28 +256,153 @@ function renderVision() {
 
   if (v.text && v.text.trim()) {
     el.innerHTML = `
-      <h3>✨ My Vision</h3>
+      <h3>Manifestation</h3>
       <div class="vision-text">${escapeHtml(v.text)}</div>
       <div class="vision-updated">Last updated ${v.updatedAt ? niceDate(v.updatedAt) : ''}</div>
       <button class="btn ghost small" style="margin-top:10px;" onclick="toggleVisionEdit()">Edit</button>
     `;
   } else {
     el.innerHTML = `
-      <h3>✨ My Vision</h3>
-      <div class="plan-blurb" style="margin-top:0;">You haven't set one yet. Write down where you're headed — this is the "why" that ties your food, training, work and studies together.</div>
-      <button class="btn" onclick="toggleVisionEdit()">Set your vision</button>
+      <h3>Manifestation</h3>
+      <div class="plan-blurb" style="margin-top:0;">Set the vision that ties everything in this app together.</div>
+      <button class="btn" onclick="toggleVisionEdit()">Set your manifestation</button>
     `;
   }
 }
 
-function escapeHtml(str) {
-  const d = document.createElement('div');
-  d.textContent = str;
-  return d.innerHTML;
+function updateHomeNote(i, val) {
+  state.homeNotes[i] = val;
+  save();
+}
+
+function renderHomeNotes() {
+  const el = document.getElementById('home-notes-list');
+  if (!el) return;
+  el.innerHTML = state.homeNotes.map((n, i) => `
+    <div class="row" style="margin-bottom:8px;align-items:center;">
+      <span style="color:var(--accent);font-weight:800;flex:0 0 auto;">•</span>
+      <input type="text" value="${escapeAttr(n)}" placeholder="Note ${i + 1}" onchange="updateHomeNote(${i}, this.value)">
+    </div>
+  `).join('');
+}
+
+/* ---- Calendar: aggregates items from every tab onto the day they fall on ---- */
+
+let calViewDate = new Date();
+let calSelectedDate = todayStr();
+
+function calShiftMonth(delta) {
+  calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + delta, 1);
+  renderCalendar();
+}
+
+function getDayItems(ds) {
+  const items = [];
+  state.work.tasks.forEach(t => { if (t.date === ds) items.push({ tab: 'work', icon: '💼', label: (t.done ? '✓ ' : '') + t.title }); });
+  state.sport.gymSessions.forEach(s => { if (s.date === ds) items.push({ tab: 'sport', icon: '🏋', label: 'Gym: ' + s.exercises.map(e => e.name).join(', ') }); });
+  state.sport.runs.forEach(r => { if (r.date === ds) items.push({ tab: 'sport', icon: '🏃', label: `Run: ${r.distance}km` }); });
+  state.sport.matches.forEach(m => { if (m.date === ds) items.push({ tab: 'sport', icon: '🎾', label: m.sport + (m.score ? ' — ' + m.score : (m.score === 0 ? '' : '')) }); });
+  state.finance.spending.forEach(s => { if (s.date === ds) items.push({ tab: 'finance', icon: '💰', label: `${s.name}: £${s.amount}` }); });
+  state.mental.memorySessions.forEach(m => { if (m.date === ds) items.push({ tab: 'mental', icon: '🧩', label: `Memory training (${m.durationMinutes}m)` }); });
+  state.mental.funActivities.forEach(f => { if (f.date === ds) items.push({ tab: 'mental', icon: '🎯', label: f.name }); });
+  state.mental.booksRead.forEach(b => { if (b.date === ds) items.push({ tab: 'mental', icon: '📚', label: 'Finished: ' + b.title }); });
+  return items;
+}
+
+function calSelectDay(ds) {
+  calSelectedDate = ds;
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const dowRow = document.getElementById('cal-dow-row');
+  if (!dowRow) return;
+  dowRow.innerHTML = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+  const label = document.getElementById('cal-month-label');
+  label.textContent = calViewDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  const year = calViewDate.getFullYear(), month = calViewDate.getMonth();
+  const firstOfMonth = new Date(year, month, 1);
+  const startWeekday = firstOfMonth.getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+
+  const cells = [];
+  for (let i = startWeekday - 1; i >= 0; i--) {
+    const day = daysInPrevMonth - i;
+    cells.push({ day, other: true, date: dateStr(new Date(year, month - 1, day)) });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, other: false, date: dateStr(new Date(year, month, d)) });
+  }
+  let trailDay = 1;
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: trailDay, other: true, date: dateStr(new Date(year, month + 1, trailDay)) });
+    trailDay++;
+  }
+
+  const today = todayStr();
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = cells.map(c => {
+    const items = getDayItems(c.date);
+    const dotTabs = [...new Set(items.map(i => i.tab))].slice(0, 4);
+    const classes = ['cal-day'];
+    if (c.other) classes.push('other-month');
+    if (c.date === today) classes.push('today');
+    if (c.date === calSelectedDate) classes.push('selected');
+    return `<div class="${classes.join(' ')}" onclick="calSelectDay('${c.date}')">
+      <div>${c.day}</div>
+      ${dotTabs.length ? `<div class="cal-dots">${dotTabs.map(() => '<span></span>').join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  renderCalDayDetail();
+}
+
+function renderCalDayDetail() {
+  const el = document.getElementById('cal-day-detail');
+  if (!el) return;
+  const items = getDayItems(calSelectedDate);
+  const heading = niceDateLong(calSelectedDate);
+  if (!items.length) {
+    el.innerHTML = `<div class="section-title" style="margin-left:0;">${heading}</div><div class="empty">Nothing logged this day.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="section-title" style="margin-left:0;">${heading}</div>` + items.map(i => `
+    <div class="list-item"><div>${i.icon} ${escapeHtml(i.label)}</div><span class="tag ${i.tab}">${i.tab}</span></div>
+  `).join('');
+}
+
+function renderConsistencyChart() {
+  const labels = [], data = [];
+  const now = new Date();
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(); d.setDate(now.getDate() - i);
+    const ds = dateStr(d);
+    labels.push(d.getDate() + '/' + (d.getMonth() + 1));
+    let count = 0;
+    count += state.work.tasks.filter(t => t.completedDate === ds).length;
+    count += state.sport.gymSessions.filter(s => s.date === ds).length;
+    count += state.sport.runs.filter(r => r.date === ds).length;
+    count += state.sport.matches.filter(m => m.date === ds).length;
+    count += state.mental.memorySessions.filter(m => m.date === ds).length;
+    count += state.mental.funActivities.filter(f => f.date === ds).length;
+    data.push(count);
+  }
+  upsertChart('chart-consistency', {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Activity', data, borderColor: '#e2222f', backgroundColor: 'rgba(226,34,47,.18)', tension: 0.3, fill: true, pointRadius: 0 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } }, y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+    }
+  });
 }
 
 /* ============================================================
-   TASKS — shared by Work and Academics tabs
+   WORK
    ============================================================ */
 
 function taskBucket(ds) {
@@ -431,83 +428,88 @@ function addTask(category) {
   const title = document.getElementById(category + '-task-title').value.trim();
   if (!title) { toast('Add a task name'); return; }
   const date = document.getElementById(category + '-task-date').value || todayStr();
-  const goalHours = parseFloat(document.getElementById(category + '-task-goal').value);
-  const notes = document.getElementById(category + '-task-notes').value.trim();
+  const durationHours = parseFloat(document.getElementById(category + '-task-duration').value);
 
-  state[category].tasks.push({
+  state.work.tasks.push({
     id: uid(),
     title,
     date,
-    notes,
+    durationHours: (!isNaN(durationHours) && durationHours > 0) ? durationHours : null,
     done: false,
-    timeGoalMinutes: (!isNaN(goalHours) && goalHours > 0) ? goalHours * 60 : null,
-    loggedMinutes: 0
+    completedDate: null
   });
   save();
 
   document.getElementById(category + '-task-title').value = '';
-  document.getElementById(category + '-task-goal').value = '';
-  document.getElementById(category + '-task-notes').value = '';
+  document.getElementById(category + '-task-duration').value = '';
   document.getElementById(category + '-task-date').value = todayStr();
 
-  renderTaskTab(category);
+  renderWorkTab();
   renderHome();
   toast('Task added');
 }
 
-function toggleTaskDone(category, id) {
-  const t = state[category].tasks.find(x => x.id === id);
+function toggleTaskDone(id) {
+  const t = state.work.tasks.find(x => x.id === id);
   if (!t) return;
   t.done = !t.done;
+  t.completedDate = t.done ? todayStr() : null;
   save();
-  renderTaskTab(category);
+  renderWorkTab();
   renderHome();
 }
 
-function logTaskTime(category, id) {
-  const t = state[category].tasks.find(x => x.id === id);
-  if (!t) return;
-  const input = prompt('Minutes to add towards this task:', '30');
-  if (input === null) return;
-  const mins = parseFloat(input);
-  if (isNaN(mins) || mins <= 0) { toast('Enter a valid number of minutes'); return; }
-  t.loggedMinutes = (t.loggedMinutes || 0) + mins;
+function deleteTask(id) {
+  state.work.tasks = state.work.tasks.filter(t => t.id !== id);
   save();
-  renderTaskTab(category);
-}
-
-function deleteTask(category, id) {
-  state[category].tasks = state[category].tasks.filter(t => t.id !== id);
-  save();
-  renderTaskTab(category);
+  renderWorkTab();
   renderHome();
 }
 
-function taskRowHtml(category, t) {
-  const pct = t.timeGoalMinutes ? clamp((t.loggedMinutes / t.timeGoalMinutes) * 100, 0, 100) : null;
+function saveWorkNotes() {
+  state.work.notes = document.getElementById('work-notes').value;
+  save();
+  toast('Notes saved');
+}
+
+function taskRowHtml(t) {
   return `<div class="task-row">
-    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${category}','${t.id}')">
+    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')">
     <div class="task-body">
       <div class="task-title ${t.done ? 'done' : ''}">${escapeHtml(t.title)}</div>
-      <div class="meta">${niceDate(t.date)}${t.notes ? ' · ' + escapeHtml(t.notes) : ''}</div>
-      ${pct !== null ? `
-        <div class="progress-bar"><div style="width:${pct}%"></div></div>
-        <div class="meta">${r1(t.loggedMinutes / 60)}h logged / ${r1(t.timeGoalMinutes / 60)}h goal</div>
-      ` : ''}
+      <div class="meta">${niceDate(t.date)}${t.durationHours ? ' · ' + t.durationHours + 'h' : ''}</div>
     </div>
     <div class="task-actions">
-      ${t.timeGoalMinutes ? `<button class="btn ghost small" onclick="logTaskTime('${category}','${t.id}')">+ time</button>` : ''}
-      <button class="icon-btn" onclick="deleteTask('${category}','${t.id}')">✕</button>
+      <button class="icon-btn" onclick="deleteTask('${t.id}')">✕</button>
     </div>
   </div>`;
 }
 
-function renderTaskTab(category) {
-  const listEl = document.getElementById(category + '-task-list');
-  if (!listEl) return;
-  const tasks = state[category].tasks;
+function renderWorkToday() {
+  const el = document.getElementById('work-today-list');
+  const today = todayStr();
+  const items = state.work.tasks.filter(t => t.date === today);
+  el.innerHTML = items.length ? items.map(taskRowHtml).join('') : '<div class="empty">Nothing scheduled today.</div>';
+}
+
+function renderWorkWeekStrip() {
+  const el = document.getElementById('work-week-strip');
+  const now = new Date();
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(); d.setDate(now.getDate() + i);
+    const ds = dateStr(d);
+    const count = state.work.tasks.filter(t => t.date === ds).length;
+    html += `<div class="wd"><div class="wd-day">${d.toLocaleDateString(undefined, { weekday: 'short' })}</div><div class="wd-count">${count}</div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderWorkTaskList() {
+  const listEl = document.getElementById('work-task-list');
+  const tasks = state.work.tasks;
   const incomplete = tasks.filter(t => !t.done);
-  const complete = tasks.filter(t => t.done).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  const complete = tasks.filter(t => t.done).sort((a, b) => (b.completedDate || '').localeCompare(a.completedDate || '')).slice(0, 20);
 
   const order = ['Overdue', 'Today', 'Tomorrow', 'This Week', 'Later'];
   const groups = {};
@@ -520,275 +522,311 @@ function renderTaskTab(category) {
     if (!items.length) return;
     items.sort((a, b) => a.date.localeCompare(b.date));
     html += `<div class="section-title" style="margin-top:${html ? '16px' : '2px'};margin-left:0;">${bucket}</div>`;
-    html += items.map(t => taskRowHtml(category, t)).join('');
+    html += items.map(taskRowHtml).join('');
   });
   if (!incomplete.length) html = '<div class="empty">Nothing scheduled. Add a task above.</div>';
 
   html += `<div class="section-title" style="margin-left:0;">Completed</div>`;
-  html += complete.length ? complete.map(t => taskRowHtml(category, t)).join('') : '<div class="empty">No completed tasks yet.</div>';
+  html += complete.length ? complete.map(taskRowHtml).join('') : '<div class="empty">No completed tasks yet.</div>';
 
   listEl.innerHTML = html;
 }
 
-function renderTodayTasksWidget() {
-  const el = document.getElementById('home-today-tasks');
-  if (!el) return;
-  const today = todayStr();
-  const items = [
-    ...state.work.tasks.map(t => ({ ...t, cat: 'work', icon: '💼' })),
-    ...state.academics.tasks.map(t => ({ ...t, cat: 'academics', icon: '🎓' }))
-  ].filter(t => !t.done && t.date <= today)
-   .sort((a, b) => a.date.localeCompare(b.date))
-   .slice(0, 6);
+function renderWorkTab() {
+  renderWorkToday();
+  renderWorkWeekStrip();
+  renderWorkTaskList();
+  const notesEl = document.getElementById('work-notes');
+  if (notesEl) notesEl.value = state.work.notes || '';
+}
 
-  if (!items.length) {
-    el.innerHTML = '<div class="empty">Nothing due today — you\'re clear. 🎉</div>';
-    return;
-  }
-  el.innerHTML = items.map(t => `
-    <div class="task-row">
-      <input type="checkbox" onchange="toggleTaskDone('${t.cat}','${t.id}')">
-      <div class="task-body">
-        <div class="task-title">${t.icon} ${escapeHtml(t.title)}</div>
-        <div class="meta">${niceDate(t.date)}${t.date < today ? ' · overdue' : ''}</div>
+/* ============================================================
+   FINANCE
+   ============================================================ */
+
+function addInvestment() {
+  const name = document.getElementById('inv-name').value.trim();
+  const invested = parseFloat(document.getElementById('inv-invested').value);
+  const current = parseFloat(document.getElementById('inv-current').value);
+  if (!name || isNaN(invested)) { toast('Add a name and invested amount'); return; }
+  state.finance.investments.push({ id: uid(), name, invested, current: isNaN(current) ? invested : current });
+  save();
+  document.getElementById('inv-name').value = '';
+  document.getElementById('inv-invested').value = '';
+  document.getElementById('inv-current').value = '';
+  renderInvestments();
+}
+
+function deleteInvestment(id) {
+  state.finance.investments = state.finance.investments.filter(i => i.id !== id);
+  save();
+  renderInvestments();
+}
+
+function renderInvestments() {
+  const el = document.getElementById('investment-list');
+  const list = state.finance.investments;
+  if (!list.length) { el.innerHTML = '<div class="empty">No investments tracked yet.</div>'; return; }
+  el.innerHTML = list.map(i => {
+    const gain = i.current - i.invested;
+    const gainPct = i.invested ? (gain / i.invested) * 100 : 0;
+    const color = gain >= 0 ? 'var(--good)' : 'var(--accent)';
+    return `<div class="list-item">
+      <div><div>${escapeHtml(i.name)}</div><div class="meta">Invested £${r0(i.invested)} → £${r0(i.current)}</div></div>
+      <div class="right">
+        <div style="color:${color};font-weight:700;">${gain >= 0 ? '+' : ''}${r1(gainPct)}%</div>
+        <button class="icon-btn" onclick="deleteInvestment('${i.id}')">✕</button>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
 
-/* ============================================================
-   FOOD — LOG
-   ============================================================ */
-
-function populatePresets() {
-  const sel = document.getElementById('preset-select');
-  FOOD_PRESETS.forEach((p, i) => {
-    const o = document.createElement('option');
-    o.value = i; o.textContent = p.name;
-    sel.appendChild(o);
-  });
-  sel.addEventListener('change', applyPreset);
-  document.getElementById('preset-mult').addEventListener('input', applyPreset);
-}
-
-function applyPreset() {
-  const sel = document.getElementById('preset-select');
-  if (sel.value === '') return;
-  const p = FOOD_PRESETS[parseInt(sel.value, 10)];
-  const mult = parseFloat(document.getElementById('preset-mult').value) || 1;
-  document.getElementById('meal-name').value = p.name;
-  document.getElementById('meal-cal').value = r0(p.cal * mult);
-  document.getElementById('meal-protein').value = r1(p.protein * mult);
-  document.getElementById('meal-carb').value = r1(p.carbs * mult);
-  document.getElementById('meal-fat').value = r1(p.fat * mult);
-}
-
-function addMeal() {
-  const name = document.getElementById('meal-name').value.trim();
-  const cal = parseFloat(document.getElementById('meal-cal').value);
-  if (!name || isNaN(cal)) { toast('Add a name and calories'); return; }
-  const entry = {
-    id: uid(),
-    date: todayStr(),
-    type: document.getElementById('meal-type').value,
-    name,
-    cal: cal || 0,
-    protein: parseFloat(document.getElementById('meal-protein').value) || 0,
-    carb: parseFloat(document.getElementById('meal-carb').value) || 0,
-    fat: parseFloat(document.getElementById('meal-fat').value) || 0
-  };
-  state.food.logs.push(entry);
+function saveWeeklyBudget() {
+  state.finance.weeklyBudget = parseFloat(document.getElementById('weekly-budget-input').value) || 0;
   save();
-
-  document.getElementById('preset-select').value = '';
-  document.getElementById('preset-mult').value = 1;
-  ['meal-name','meal-cal','meal-protein','meal-carb','meal-fat'].forEach(id => document.getElementById(id).value = '');
-
-  renderFoodLog();
-  toast('Meal added');
+  renderWeeklySpend();
 }
 
-function deleteMeal(id) {
-  state.food.logs = state.food.logs.filter(l => l.id !== id);
+function addSpending() {
+  const name = document.getElementById('spend-name').value.trim();
+  const amount = parseFloat(document.getElementById('spend-amount').value);
+  const date = document.getElementById('spend-date').value || todayStr();
+  if (!name || isNaN(amount)) { toast('Add a name and amount'); return; }
+  state.finance.spending.push({ id: uid(), name, amount, date });
   save();
-  renderFoodLog();
-  renderFoodHistory();
+  document.getElementById('spend-name').value = '';
+  document.getElementById('spend-amount').value = '';
+  document.getElementById('spend-date').value = todayStr();
+  renderWeeklySpend();
+  renderSpendingChart();
 }
 
-function computeTargets(planKey) {
-  const plan = DIET_PLANS[planKey] || DIET_PLANS.balanced;
-  const p = state.profile;
-  const bmr = p.sex === 'female'
-    ? 10 * p.weight + 6.25 * p.height - 5 * p.age - 161
-    : 10 * p.weight + 6.25 * p.height - 5 * p.age + 5;
-  const tdee = bmr * parseFloat(p.activity);
-  const calories = tdee * (1 + plan.calorieAdjust);
-
-  const proteinG = p.weight * plan.proteinPerKg;
-  const proteinCal = proteinG * 4;
-  let fatCal = calories * plan.fatPct;
-  let fatG = fatCal / 9;
-  let carbCal = calories - proteinCal - fatCal;
-  let carbG = Math.max(carbCal / 4, 0);
-
-  if (plan.carbCapG && carbG > plan.carbCapG) {
-    carbG = plan.carbCapG;
-    fatG = Math.max((calories - proteinCal - carbG * 4) / 9, 0);
-  }
-
-  return { calories: r0(calories), protein: r0(proteinG), carbs: r0(carbG), fat: r0(fatG) };
-}
-
-function renderFoodLog() {
-  const today = todayStr();
-  const logs = state.food.logs.filter(l => l.date === today);
-  document.getElementById('food-date-label').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-
-  const totals = logs.reduce((a, l) => ({
-    cal: a.cal + l.cal, protein: a.protein + l.protein, carb: a.carb + l.carb, fat: a.fat + l.fat
-  }), { cal: 0, protein: 0, carb: 0, fat: 0 });
-
-  const targets = computeTargets(state.food.currentPlan);
-  document.getElementById('food-goal-note').textContent = `(target ~${targets.calories} kcal)`;
-  document.getElementById('food-cal-val').textContent = r0(totals.cal);
-  document.getElementById('food-protein-val').textContent = r1(totals.protein) + 'g';
-  document.getElementById('food-carb-val').textContent = r1(totals.carb) + 'g';
-
-  const pct = clamp((totals.cal / targets.calories) * 100, 0, 100);
-  const bar = document.getElementById('food-cal-bar');
-  bar.style.width = pct + '%';
-  bar.style.background = totals.cal > targets.calories ? 'var(--warn)' : 'var(--accent)';
-
-  upsertChart('chart-macros', {
-    type: 'doughnut',
-    data: {
-      labels: [`Protein ${r1(totals.protein)}g`, `Carbs ${r1(totals.carb)}g`, `Fat ${r1(totals.fat)}g`],
-      datasets: [{ data: [totals.protein * 4, totals.carb * 4, totals.fat * 4], backgroundColor: ['#22d3ee', '#f59e0b', '#a78bfa'], borderWidth: 0 }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
-  });
-
-  const list = document.getElementById('meal-list');
-  if (!logs.length) {
-    list.innerHTML = '<div class="empty">No food logged yet today.</div>';
-  } else {
-    list.innerHTML = logs.slice().reverse().map(l => `
-      <div class="list-item">
-        <div>
-          <div><span class="tag food">${l.type}</span> &nbsp;${l.name}</div>
-          <div class="meta">${r0(l.cal)} kcal · P${r1(l.protein)} C${r1(l.carb)} F${r1(l.fat)}</div>
-        </div>
-        <button class="icon-btn" onclick="deleteMeal('${l.id}')">✕</button>
-      </div>
-    `).join('');
-  }
-}
-
-/* ============================================================
-   FOOD — PLANS
-   ============================================================ */
-
-function saveProfile() {
-  state.profile = {
-    weight: parseFloat(document.getElementById('profile-weight').value) || state.profile.weight,
-    height: parseFloat(document.getElementById('profile-height').value) || state.profile.height,
-    age: parseFloat(document.getElementById('profile-age').value) || state.profile.age,
-    sex: document.getElementById('profile-sex').value,
-    activity: parseFloat(document.getElementById('profile-activity').value)
-  };
+function deleteSpending(id) {
+  state.finance.spending = state.finance.spending.filter(s => s.id !== id);
   save();
-  renderPlans();
-  renderFoodLog();
-  toast('Targets recalculated');
+  renderWeeklySpend();
+  renderSpendingChart();
 }
 
-function selectPlan(key) {
-  state.food.currentPlan = key;
-  save();
-  renderPlans();
-  renderFoodLog();
+function renderWeeklySpend() {
+  const budget = state.finance.weeklyBudget || 0;
+  const now = new Date();
+  const weekAgo = new Date(); weekAgo.setDate(now.getDate() - 6);
+  const weekAgoStr = dateStr(weekAgo);
+  const spentThisWeek = state.finance.spending.filter(s => s.date >= weekAgoStr).reduce((a, s) => a + s.amount, 0);
+  const pct = budget ? clamp((spentThisWeek / budget) * 100, 0, 100) : 0;
+
+  const bar = document.querySelector('#weekly-spend-bar > div');
+  if (bar) { bar.style.width = pct + '%'; bar.style.background = spentThisWeek > budget && budget ? 'var(--warn)' : 'var(--accent)'; }
+  const label = document.getElementById('weekly-spend-label');
+  if (label) label.textContent = budget ? `£${r0(spentThisWeek)} of £${r0(budget)} spent this week` : `£${r0(spentThisWeek)} spent this week (set a budget above)`;
+
+  const list = document.getElementById('spend-list');
+  const recent = state.finance.spending.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  list.innerHTML = recent.length ? recent.map(s => `
+    <div class="list-item">
+      <div><div>${escapeHtml(s.name)}</div><div class="meta">${niceDate(s.date)}</div></div>
+      <div class="right"><div>£${r0(s.amount)}</div><button class="icon-btn" onclick="deleteSpending('${s.id}')">✕</button></div>
+    </div>`).join('') : '<div class="empty">No spending logged yet.</div>';
 }
 
-function renderPlans() {
-  document.getElementById('profile-weight').value = state.profile.weight;
-  document.getElementById('profile-height').value = state.profile.height;
-  document.getElementById('profile-age').value = state.profile.age;
-  document.getElementById('profile-sex').value = state.profile.sex;
-  document.getElementById('profile-activity').value = state.profile.activity;
-
-  const tabsEl = document.getElementById('plan-tabs');
-  tabsEl.innerHTML = Object.keys(DIET_PLANS).map(key => `
-    <div class="pill ${state.food.currentPlan === key ? 'active' : ''}" onclick="selectPlan('${key}')">${DIET_PLANS[key].label}</div>
-  `).join('');
-
-  const plan = DIET_PLANS[state.food.currentPlan];
-  const targets = computeTargets(state.food.currentPlan);
-
-  const mealHtml = Object.keys(plan.meals).map(group => `
-    <div class="meal-group">
-      <h4>${group}</h4>
-      <ul>${plan.meals[group].map(m => `<li>${m}</li>`).join('')}</ul>
-    </div>
-  `).join('');
-
-  document.getElementById('plan-detail').innerHTML = `
-    <h3>${plan.label}</h3>
-    <div class="plan-blurb">${plan.blurb}</div>
-    <div class="grid-3">
-      <div class="stat"><div class="val">${targets.calories}</div><div class="lbl">kcal/day</div></div>
-      <div class="stat"><div class="val">${targets.protein}g</div><div class="lbl">protein</div></div>
-      <div class="stat"><div class="val">${targets.carbs}g</div><div class="lbl">carbs</div></div>
-    </div>
-    <div class="stat" style="margin-top:10px;"><div class="val">${targets.fat}g</div><div class="lbl">fat/day</div></div>
-    <div class="section-title" style="margin-left:0;">Sample meal ideas</div>
-    ${mealHtml}
-  `;
-}
-
-/* ============================================================
-   FOOD — HISTORY
-   ============================================================ */
-
-function renderFoodHistory() {
+function renderSpendingChart() {
   const labels = [], data = [];
   const now = new Date();
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date(); d.setDate(now.getDate() - i);
-    const ds = dateStr(d);
-    labels.push(niceDate(ds));
-    const dayTotal = state.food.logs.filter(l => l.date === ds).reduce((a, l) => a + l.cal, 0);
-    data.push(dayTotal);
+  for (let w = 7; w >= 0; w--) {
+    const end = new Date(); end.setDate(now.getDate() - w * 7);
+    const start = new Date(end); start.setDate(end.getDate() - 6);
+    const startStr = dateStr(start), endStr = dateStr(end);
+    const total = state.finance.spending.filter(s => s.date >= startStr && s.date <= endStr).reduce((a, s) => a + s.amount, 0);
+    labels.push(niceDate(startStr));
+    data.push(r0(total));
   }
-  upsertChart('chart-food-history', {
+  upsertChart('chart-spending', {
     type: 'bar',
-    data: { labels, datasets: [{ label: 'Calories', data, backgroundColor: '#22d3ee' }] },
-    options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } }, plugins: { legend: { display: false } } }
+    data: { labels, datasets: [{ label: 'Weekly spend', data, backgroundColor: '#e2222f' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true } } }
   });
+}
 
-  const byDate = {};
-  state.food.logs.forEach(l => {
-    byDate[l.date] = byDate[l.date] || { cal: 0, protein: 0, carb: 0, fat: 0, count: 0 };
-    byDate[l.date].cal += l.cal; byDate[l.date].protein += l.protein;
-    byDate[l.date].carb += l.carb; byDate[l.date].fat += l.fat; byDate[l.date].count++;
-  });
-  const dates = Object.keys(byDate).sort().reverse();
-  const list = document.getElementById('food-history-list');
-  if (!dates.length) {
-    list.innerHTML = '<div class="empty">No history yet.</div>';
-  } else {
-    list.innerHTML = dates.slice(0, 30).map(ds => {
-      const d = byDate[ds];
-      return `<div class="list-item">
-        <div><div>${niceDate(ds)}</div><div class="meta">${d.count} item${d.count > 1 ? 's' : ''} · P${r1(d.protein)} C${r1(d.carb)} F${r1(d.fat)}</div></div>
-        <div class="right"><strong>${r0(d.cal)}</strong><div class="meta">kcal</div></div>
-      </div>`;
-    }).join('');
-  }
+function addPurchase() {
+  const name = document.getElementById('purchase-name').value.trim();
+  const price = parseFloat(document.getElementById('purchase-price').value);
+  const notes = document.getElementById('purchase-notes').value.trim();
+  if (!name) { toast('Add an item name'); return; }
+  state.finance.purchases.push({ id: uid(), name, price: isNaN(price) ? null : price, notes });
+  save();
+  document.getElementById('purchase-name').value = '';
+  document.getElementById('purchase-price').value = '';
+  document.getElementById('purchase-notes').value = '';
+  renderPurchases();
+}
+
+function deletePurchase(id) {
+  state.finance.purchases = state.finance.purchases.filter(p => p.id !== id);
+  save();
+  renderPurchases();
+}
+
+function renderPurchases() {
+  const el = document.getElementById('purchase-list');
+  const list = state.finance.purchases;
+  el.innerHTML = list.length ? list.map(p => `
+    <div class="list-item">
+      <div><div>${escapeHtml(p.name)}</div><div class="meta">${p.notes ? escapeHtml(p.notes) : ''}</div></div>
+      <div class="right">${p.price != null ? `<div>£${r0(p.price)}</div>` : ''}<button class="icon-btn" onclick="deletePurchase('${p.id}')">✕</button></div>
+    </div>`).join('') : '<div class="empty">Nothing on the list yet.</div>';
+}
+
+function addSavingsGoal() {
+  const name = document.getElementById('savings-name').value.trim();
+  const target = parseFloat(document.getElementById('savings-target').value);
+  if (!name || isNaN(target)) { toast('Add a name and target'); return; }
+  state.finance.savingsGoals.push({ id: uid(), name, target, saved: 0 });
+  save();
+  document.getElementById('savings-name').value = '';
+  document.getElementById('savings-target').value = '';
+  renderSavings();
+}
+
+function addToSavings(id) {
+  const goal = state.finance.savingsGoals.find(g => g.id === id);
+  if (!goal) return;
+  const input = prompt('Amount to add:', '50');
+  if (input === null) return;
+  const amt = parseFloat(input);
+  if (isNaN(amt)) { toast('Enter a valid amount'); return; }
+  goal.saved += amt;
+  save();
+  renderSavings();
+}
+
+function deleteSavingsGoal(id) {
+  state.finance.savingsGoals = state.finance.savingsGoals.filter(g => g.id !== id);
+  save();
+  renderSavings();
+}
+
+function renderSavings() {
+  const el = document.getElementById('savings-list');
+  const list = state.finance.savingsGoals;
+  el.innerHTML = list.length ? list.map(g => {
+    const pct = g.target ? clamp((g.saved / g.target) * 100, 0, 100) : 0;
+    return `<div style="margin-bottom:14px;">
+      <div class="list-item" style="border-bottom:none;padding-bottom:2px;">
+        <div>${escapeHtml(g.name)}</div>
+        <div class="right">£${r0(g.saved)} / £${r0(g.target)}</div>
+      </div>
+      <div class="progress-bar"><div style="width:${pct}%"></div></div>
+      <div class="row" style="margin-top:6px;">
+        <button class="btn ghost small" style="width:100%" onclick="addToSavings('${g.id}')">+ Add</button>
+        <button class="icon-btn" onclick="deleteSavingsGoal('${g.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="empty">No savings goals yet.</div>';
+}
+
+function renderFinanceTab() {
+  renderInvestments();
+  const budgetInput = document.getElementById('weekly-budget-input');
+  if (budgetInput) budgetInput.value = state.finance.weeklyBudget || '';
+  renderWeeklySpend();
+  renderPurchases();
+  renderSavings();
+  renderSpendingChart();
 }
 
 /* ============================================================
-   GYM
+   SPORT — subnav
    ============================================================ */
+
+function selectSportSub(sub) {
+  document.querySelectorAll('#sport-subnav .subnav-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+  ['gym', 'run', 'match'].forEach(s => {
+    document.getElementById('sport-sub-' + s).style.display = (s === sub) ? '' : 'none';
+  });
+  if (sub === 'gym') { renderGymHistory(); renderExerciseProgress(); populateSplitStartSelect(); renderSplitList(); }
+  if (sub === 'run') renderRunTab();
+  if (sub === 'match') { renderMatchHistory(); renderGolfChart(); renderRacketChart(); }
+}
+
+/* ---- Gym: split management ---- */
+
+function addSplitDay() {
+  const name = document.getElementById('split-day-name').value.trim();
+  if (!name) { toast('Name the split day'); return; }
+  state.sport.split.push({ id: uid(), name, exercises: [] });
+  save();
+  document.getElementById('split-day-name').value = '';
+  renderSplitList();
+  populateSplitStartSelect();
+}
+
+function deleteSplitDay(id) {
+  state.sport.split = state.sport.split.filter(d => d.id !== id);
+  save();
+  renderSplitList();
+  populateSplitStartSelect();
+}
+
+function addExerciseToSplitDay(dayId) {
+  const day = state.sport.split.find(d => d.id === dayId);
+  if (!day) return;
+  const name = prompt('Exercise name:');
+  if (!name || !name.trim()) return;
+  day.exercises.push(name.trim());
+  save();
+  renderSplitList();
+}
+
+function removeExerciseFromSplitDay(dayId, idx) {
+  const day = state.sport.split.find(d => d.id === dayId);
+  if (!day) return;
+  day.exercises.splice(idx, 1);
+  save();
+  renderSplitList();
+}
+
+function renderSplitList() {
+  const el = document.getElementById('split-list');
+  if (!el) return;
+  const days = state.sport.split;
+  if (!days.length) { el.innerHTML = '<div class="empty">No split days yet — add one below.</div>'; return; }
+  el.innerHTML = days.map(d => `
+    <div class="exercise-block">
+      <div class="ex-head">
+        <strong>${escapeHtml(d.name)}</strong>
+        <button class="icon-btn" onclick="deleteSplitDay('${d.id}')">✕</button>
+      </div>
+      ${d.exercises.map((ex, i) => `
+        <div class="list-item" style="padding:6px 0;">
+          <div>${escapeHtml(ex)}</div>
+          <button class="icon-btn" onclick="removeExerciseFromSplitDay('${d.id}',${i})">✕</button>
+        </div>
+      `).join('')}
+      <button class="btn ghost small" style="margin-top:6px;" onclick="addExerciseToSplitDay('${d.id}')">+ Add exercise</button>
+    </div>
+  `).join('');
+}
+
+function populateSplitStartSelect() {
+  const sel = document.getElementById('split-start-select');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">— none —</option>' + state.sport.split.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+}
+
+function startFromSplit() {
+  const id = document.getElementById('split-start-select').value;
+  if (!id) return;
+  const day = state.sport.split.find(d => d.id === id);
+  if (!day) return;
+  day.exercises.forEach(name => {
+    gymBuilder.exercises.push({ name, sets: [{ weight: '', reps: '' }] });
+  });
+  renderGymBuilder();
+  toast('Loaded ' + day.name);
+}
+
+/* ---- Gym: session builder (weights/reps) ---- */
 
 let gymBuilder = { exercises: [] };
 
@@ -838,7 +876,7 @@ function renderGymBuilder() {
   el.innerHTML = gymBuilder.exercises.map((ex, exIdx) => `
     <div class="exercise-block">
       <div class="ex-head">
-        <strong>${ex.name}</strong>
+        <strong>${escapeHtml(ex.name)}</strong>
         <button class="icon-btn" onclick="removeExercise(${exIdx})">✕</button>
       </div>
       ${ex.sets.map((s, setIdx) => `
@@ -865,7 +903,7 @@ function saveGymSession() {
   if (!cleanExercises.length) { toast('Add at least one valid set'); return; }
 
   const date = document.getElementById('gym-date').value || todayStr();
-  const prior = state.gym.sessions;
+  const prior = state.sport.gymSessions;
   const prNames = [];
 
   cleanExercises.forEach(ex => {
@@ -876,17 +914,16 @@ function saveGymSession() {
       return Math.max(max, m);
     }, 0);
     const thisMax = Math.max(...ex.sets.map(st => estimate1RM(st.weight, st.reps)));
-    ex.isPR = thisMax > priorMax && priorMax > 0; // PR only counts once there's a baseline to beat
+    ex.isPR = thisMax > priorMax && priorMax > 0;
     if (ex.isPR) prNames.push(ex.name);
   });
 
-  const session = {
+  state.sport.gymSessions.push({
     id: uid(),
     date,
     exercises: cleanExercises,
     notes: document.getElementById('gym-notes').value.trim()
-  };
-  state.gym.sessions.push(session);
+  });
   save();
 
   gymBuilder = { exercises: [] };
@@ -896,27 +933,30 @@ function saveGymSession() {
 
   renderGymHistory();
   populateProgressExerciseSelect();
-  toast(prNames.length ? `Session saved · 🏆 New PR: ${prNames.join(', ')}` : 'Session saved');
+  renderHome();
+  toast(prNames.length ? `Session saved · New PR: ${prNames.join(', ')}` : 'Session saved');
 }
 
 function deleteGymSession(id) {
-  state.gym.sessions = state.gym.sessions.filter(s => s.id !== id);
+  state.sport.gymSessions = state.sport.gymSessions.filter(s => s.id !== id);
   save();
   renderGymHistory();
   populateProgressExerciseSelect();
+  renderHome();
 }
 
 function renderGymHistory() {
   const el = document.getElementById('gym-history-list');
-  const sessions = state.gym.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
+  if (!el) return;
+  const sessions = state.sport.gymSessions.slice().sort((a, b) => b.date.localeCompare(a.date));
   if (!sessions.length) { el.innerHTML = '<div class="empty">No gym sessions yet.</div>'; return; }
   el.innerHTML = sessions.slice(0, 20).map(s => {
     const volume = s.exercises.reduce((a, e) => a + e.sets.reduce((b, st) => b + st.weight * st.reps, 0), 0);
     const prTag = s.exercises.some(e => e.isPR) ? '<span class="tag pr">PR</span> ' : '';
     return `<div class="list-item">
       <div>
-        <div>${prTag}<span class="tag gym">GYM</span> ${niceDate(s.date)} · ${s.exercises.length} exercise${s.exercises.length > 1 ? 's' : ''}</div>
-        <div class="meta">${s.exercises.map(e => e.name).join(', ')}</div>
+        <div>${prTag}<span class="tag sport">GYM</span> ${niceDate(s.date)}</div>
+        <div class="meta">${s.exercises.map(e => escapeHtml(e.name)).join(', ')}</div>
       </div>
       <div class="right">
         <div>${r0(volume)}kg vol</div>
@@ -926,25 +966,125 @@ function renderGymHistory() {
   }).join('');
 }
 
-/* ============================================================
-   SPORT
-   ============================================================ */
+function populateProgressExerciseSelect() {
+  const names = new Set();
+  state.sport.gymSessions.forEach(s => s.exercises.forEach(e => names.add(e.name)));
+  const sel = document.getElementById('progress-exercise-select');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = [...names].sort().map(n => `<option value="${n}">${n}</option>`).join('');
+  if (names.has(prev)) sel.value = prev;
+}
 
-function renderSportFields() {
-  const sport = document.getElementById('sport-select').value;
-  const el = document.getElementById('sport-fields');
-  if (sport === 'Running') {
-    el.innerHTML = `
-      <label>Distance (km)</label>
-      <input type="number" id="sf-distance" step="0.01" min="0">
-      <div class="row">
-        <div><label>Time — minutes</label><input type="number" id="sf-time-min" min="0"></div>
-        <div><label>Time — seconds</label><input type="number" id="sf-time-sec" min="0" max="59"></div>
-      </div>
-      <label>Notes (optional)</label>
-      <textarea id="sf-notes" placeholder="Route, how it felt..."></textarea>
-    `;
-  } else if (sport === 'Golf') {
+function renderExerciseProgress() {
+  const sel = document.getElementById('progress-exercise-select');
+  if (!sel) return;
+  const name = sel.value;
+  if (!name) {
+    emptyChart('chart-exercise-progress');
+    document.getElementById('exercise-progress-stats').innerHTML = '<div class="empty">Log a gym session to see progress.</div>';
+    return;
+  }
+  const sessions = state.sport.gymSessions
+    .filter(s => s.exercises.some(e => e.name === name))
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const labels = [], e1rmData = [];
+  let allTimeMaxWeight = 0, allTimeMaxE1RM = 0;
+  sessions.forEach(s => {
+    const ex = s.exercises.find(e => e.name === name);
+    const maxE1RM = Math.max(...ex.sets.map(st => estimate1RM(st.weight, st.reps)));
+    const maxWeight = Math.max(...ex.sets.map(st => st.weight));
+    labels.push(niceDate(s.date));
+    e1rmData.push(r1(maxE1RM));
+    allTimeMaxWeight = Math.max(allTimeMaxWeight, maxWeight);
+    allTimeMaxE1RM = Math.max(allTimeMaxE1RM, maxE1RM);
+  });
+
+  upsertChart('chart-exercise-progress', {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Est. 1RM (kg)', data: e1rmData, borderColor: '#e2222f', backgroundColor: 'rgba(226,34,47,.15)', tension: 0.3, fill: true }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } }
+  });
+
+  document.getElementById('exercise-progress-stats').innerHTML = `
+    <div class="stat"><div class="val">${r1(allTimeMaxWeight)}</div><div class="lbl">max weight (kg)</div></div>
+    <div class="stat"><div class="val">${r1(allTimeMaxE1RM)}</div><div class="lbl">est. 1RM (kg)</div></div>
+    <div class="stat"><div class="val">${sessions.length}</div><div class="lbl">sessions</div></div>
+  `;
+}
+
+/* ---- Run ---- */
+
+function saveRunGoal() {
+  state.sport.runGoal = document.getElementById('run-goal-input').value.trim();
+  save();
+  toast('Goal saved');
+}
+
+function saveRun() {
+  const distance = parseFloat(document.getElementById('run-distance').value);
+  const min = parseFloat(document.getElementById('run-time-min').value) || 0;
+  const sec = parseFloat(document.getElementById('run-time-sec').value) || 0;
+  const totalMinutes = min + sec / 60;
+  if (!distance || distance <= 0 || totalMinutes <= 0) { toast('Add distance and time'); return; }
+  const date = document.getElementById('run-date').value || todayStr();
+  state.sport.runs.push({
+    id: uid(), date, distance, minutes: totalMinutes, pace: totalMinutes / distance,
+    notes: document.getElementById('run-notes').value.trim()
+  });
+  save();
+  document.getElementById('run-distance').value = '';
+  document.getElementById('run-time-min').value = '';
+  document.getElementById('run-time-sec').value = '';
+  document.getElementById('run-notes').value = '';
+  document.getElementById('run-date').value = todayStr();
+  renderRunTab();
+  renderHome();
+  toast('Run saved');
+}
+
+function deleteRun(id) {
+  state.sport.runs = state.sport.runs.filter(r => r.id !== id);
+  save();
+  renderRunTab();
+  renderHome();
+}
+
+function renderRunHistory() {
+  const el = document.getElementById('run-history-list');
+  if (!el) return;
+  const runs = state.sport.runs.slice().sort((a, b) => b.date.localeCompare(a.date));
+  el.innerHTML = runs.length ? runs.slice(0, 20).map(r => `
+    <div class="list-item">
+      <div><div><span class="tag sport">RUN</span> ${niceDate(r.date)}</div><div class="meta">${r.distance}km · ${Math.floor(r.minutes)}:${pad(Math.round((r.minutes % 1) * 60))} · pace ${r1(r.pace)} min/km</div></div>
+      <button class="icon-btn" onclick="deleteRun('${r.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No runs logged yet.</div>';
+}
+
+function renderRunProgressChart() {
+  const runs = state.sport.runs.slice().sort((a, b) => a.date.localeCompare(b.date));
+  if (!runs.length) { emptyChart('chart-run-progress'); return; }
+  upsertChart('chart-run-progress', {
+    type: 'line',
+    data: { labels: runs.map(r => niceDate(r.date)), datasets: [{ label: 'Pace (min/km, lower = faster)', data: runs.map(r => r1(r.pace)), borderColor: '#e2222f', backgroundColor: 'rgba(226,34,47,.15)', tension: 0.3, fill: true }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: { grid: { display: false } } } }
+  });
+}
+
+function renderRunTab() {
+  const goalEl = document.getElementById('run-goal-input');
+  if (goalEl) goalEl.value = state.sport.runGoal || '';
+  renderRunProgressChart();
+  renderRunHistory();
+}
+
+/* ---- Match: golf / tennis / padel ---- */
+
+function renderMatchFields() {
+  const sport = document.getElementById('match-select').value;
+  const el = document.getElementById('match-fields');
+  if (sport === 'Golf') {
     el.innerHTML = `
       <label>Course (optional)</label>
       <input type="text" id="sf-course">
@@ -961,7 +1101,7 @@ function renderSportFields() {
       <label>Notes (optional)</label>
       <textarea id="sf-notes"></textarea>
     `;
-  } else { // Tennis / Padel
+  } else {
     el.innerHTML = `
       <label>Duration (minutes)</label>
       <input type="number" id="sf-duration" min="0">
@@ -975,7 +1115,6 @@ function renderSportFields() {
       <textarea id="sf-notes"></textarea>
     `;
   }
-  document.getElementById('sport-date').value = todayStr();
 }
 
 function onGolfHolesChange() {
@@ -1012,22 +1151,12 @@ function recalcHoleTotal() {
   document.getElementById('sf-score-total').value = total;
 }
 
-function saveSportSession() {
-  const sport = document.getElementById('sport-select').value;
-  const date = document.getElementById('sport-date').value || todayStr();
+function saveMatch() {
+  const sport = document.getElementById('match-select').value;
+  const date = document.getElementById('match-date').value || todayStr();
   let entry = { id: uid(), date, sport };
 
-  if (sport === 'Running') {
-    const distance = parseFloat(document.getElementById('sf-distance').value);
-    const min = parseFloat(document.getElementById('sf-time-min').value) || 0;
-    const sec = parseFloat(document.getElementById('sf-time-sec').value) || 0;
-    const totalMinutes = min + sec / 60;
-    if (!distance || distance <= 0 || totalMinutes <= 0) { toast('Add distance and time'); return; }
-    entry.distance = distance;
-    entry.minutes = totalMinutes;
-    entry.pace = totalMinutes / distance;
-    entry.notes = document.getElementById('sf-notes').value.trim();
-  } else if (sport === 'Golf') {
+  if (sport === 'Golf') {
     const score = parseInt(document.getElementById('sf-score-total').value, 10);
     if (isNaN(score)) { toast('Add a total score'); return; }
     entry.course = document.getElementById('sf-course').value.trim();
@@ -1045,174 +1174,253 @@ function saveSportSession() {
     if (!entry.duration) { toast('Add a duration'); return; }
   }
 
-  state.sport.sessions.push(entry);
+  state.sport.matches.push(entry);
   save();
-  renderSportFields();
-  renderSportHistory();
-  renderProgressAll();
+  renderMatchFields();
+  document.getElementById('match-date').value = todayStr();
+  renderMatchHistory();
+  renderGolfChart();
+  renderRacketChart();
+  renderHome();
   toast('Session saved');
 }
 
-function deleteSportSession(id) {
-  state.sport.sessions = state.sport.sessions.filter(s => s.id !== id);
+function deleteMatch(id) {
+  state.sport.matches = state.sport.matches.filter(m => m.id !== id);
   save();
-  renderSportHistory();
-  renderProgressAll();
+  renderMatchHistory();
+  renderGolfChart();
+  renderRacketChart();
+  renderHome();
 }
 
-function renderSportHistory() {
-  const el = document.getElementById('sport-history-list');
-  const sessions = state.sport.sessions.slice().sort((a, b) => b.date.localeCompare(a.date));
-  if (!sessions.length) { el.innerHTML = '<div class="empty">No sport sessions yet.</div>'; return; }
-  const icon = { Running: '🏃', Tennis: '🎾', Golf: '⛳', Padel: '🏓' };
+function renderMatchHistory() {
+  const el = document.getElementById('match-history-list');
+  if (!el) return;
+  const sessions = state.sport.matches.slice().sort((a, b) => b.date.localeCompare(a.date));
+  if (!sessions.length) { el.innerHTML = '<div class="empty">No sessions logged yet.</div>'; return; }
+  const icon = { Golf: '⛳', Tennis: '🎾', Padel: '🏓' };
   el.innerHTML = sessions.slice(0, 20).map(s => {
     let meta = '';
-    if (s.sport === 'Running') meta = `${s.distance}km in ${Math.floor(s.minutes)}:${pad(Math.round((s.minutes % 1) * 60))} · pace ${r1(s.pace)} min/km`;
-    else if (s.sport === 'Golf') meta = `${s.holes} holes · score ${s.score} (par ${s.par}, ${s.score - s.par >= 0 ? '+' : ''}${s.score - s.par})${s.course ? ' · ' + s.course : ''}`;
-    else meta = `${s.duration}min · ${s.result}${s.score ? ' · ' + s.score : ''}${s.opponent ? ' vs ' + s.opponent : ''}`;
+    if (s.sport === 'Golf') meta = `${s.holes} holes · score ${s.score} (par ${s.par}, ${s.score - s.par >= 0 ? '+' : ''}${s.score - s.par})${s.course ? ' · ' + escapeHtml(s.course) : ''}`;
+    else meta = `${s.duration}min · ${s.result}${s.score ? ' · ' + escapeHtml(s.score) : ''}${s.opponent ? ' vs ' + escapeHtml(s.opponent) : ''}`;
     return `<div class="list-item">
-      <div>
-        <div><span class="tag sport">${icon[s.sport] || ''} ${s.sport}</span> ${niceDate(s.date)}</div>
-        <div class="meta">${meta}</div>
-      </div>
-      <button class="icon-btn" onclick="deleteSportSession('${s.id}')">✕</button>
+      <div><div><span class="tag sport">${icon[s.sport] || ''} ${s.sport}</span> ${niceDate(s.date)}</div><div class="meta">${meta}</div></div>
+      <button class="icon-btn" onclick="deleteMatch('${s.id}')">✕</button>
     </div>`;
   }).join('');
 }
 
-/* ============================================================
-   PROGRESS
-   ============================================================ */
-
-function populateProgressExerciseSelect() {
-  const names = new Set();
-  state.gym.sessions.forEach(s => s.exercises.forEach(e => names.add(e.name)));
-  const sel = document.getElementById('progress-exercise-select');
-  const prev = sel.value;
-  sel.innerHTML = [...names].sort().map(n => `<option value="${n}">${n}</option>`).join('');
-  if (names.has(prev)) sel.value = prev;
-}
-
-function renderExerciseProgress() {
-  const sel = document.getElementById('progress-exercise-select');
-  const name = sel.value;
-  if (!name) {
-    emptyChart('chart-exercise-progress');
-    document.getElementById('exercise-progress-stats').innerHTML = '<div class="empty">Log a gym session to see progress.</div>';
-    return;
-  }
-  const sessions = state.gym.sessions
-    .filter(s => s.exercises.some(e => e.name === name))
-    .sort((a, b) => a.date.localeCompare(b.date));
-
-  const labels = [], e1rmData = [], volumeData = [];
-  let allTimeMaxWeight = 0, allTimeMaxE1RM = 0;
-  sessions.forEach(s => {
-    const ex = s.exercises.find(e => e.name === name);
-    const maxE1RM = Math.max(...ex.sets.map(st => estimate1RM(st.weight, st.reps)));
-    const maxWeight = Math.max(...ex.sets.map(st => st.weight));
-    const volume = ex.sets.reduce((a, st) => a + st.weight * st.reps, 0);
-    labels.push(niceDate(s.date));
-    e1rmData.push(r1(maxE1RM));
-    volumeData.push(r0(volume));
-    allTimeMaxWeight = Math.max(allTimeMaxWeight, maxWeight);
-    allTimeMaxE1RM = Math.max(allTimeMaxE1RM, maxE1RM);
-  });
-
-  upsertChart('chart-exercise-progress', {
-    type: 'line',
-    data: { labels, datasets: [{ label: 'Est. 1RM (kg)', data: e1rmData, borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,.15)', tension: 0.3, fill: true }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } }
-  });
-
-  document.getElementById('exercise-progress-stats').innerHTML = `
-    <div class="stat"><div class="val">${r1(allTimeMaxWeight)}</div><div class="lbl">max weight (kg)</div></div>
-    <div class="stat"><div class="val">${r1(allTimeMaxE1RM)}</div><div class="lbl">est. 1RM (kg)</div></div>
-    <div class="stat"><div class="val">${sessions.length}</div><div class="lbl">sessions</div></div>
-  `;
-}
-
-function renderRunningChart() {
-  const runs = state.sport.sessions.filter(s => s.sport === 'Running').sort((a, b) => a.date.localeCompare(b.date));
-  if (!runs.length) { emptyChart('chart-running'); return; }
-  upsertChart('chart-running', {
-    type: 'line',
-    data: {
-      labels: runs.map(r => niceDate(r.date)),
-      datasets: [{ label: 'Pace (min/km, lower = faster)', data: runs.map(r => r1(r.pace)), borderColor: '#a78bfa', backgroundColor: 'rgba(167,139,250,.15)', tension: 0.3, fill: true }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: { grid: { display: false } } } }
-  });
-}
-
 function renderGolfChart() {
-  const rounds = state.sport.sessions.filter(s => s.sport === 'Golf').sort((a, b) => a.date.localeCompare(b.date));
+  const rounds = state.sport.matches.filter(s => s.sport === 'Golf').sort((a, b) => a.date.localeCompare(b.date));
   if (!rounds.length) { emptyChart('chart-golf'); return; }
   upsertChart('chart-golf', {
     type: 'line',
-    data: {
-      labels: rounds.map(r => niceDate(r.date)),
-      datasets: [{ label: '+/- to par', data: rounds.map(r => r.score - r.par), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.15)', tension: 0.3, fill: true }]
-    },
+    data: { labels: rounds.map(r => niceDate(r.date)), datasets: [{ label: '+/- to par', data: rounds.map(r => r.score - r.par), borderColor: '#e2222f', backgroundColor: 'rgba(226,34,47,.15)', tension: 0.3, fill: true }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: { grid: { display: false } } } }
   });
 }
 
 function renderRacketChart() {
-  const matches = state.sport.sessions.filter(s => s.sport === 'Tennis' || s.sport === 'Padel');
+  const matches = state.sport.matches.filter(s => s.sport === 'Tennis' || s.sport === 'Padel');
   if (!matches.length) { emptyChart('chart-racket'); return; }
   const win = matches.filter(m => m.result === 'Win').length;
   const loss = matches.filter(m => m.result === 'Loss').length;
   const draw = matches.filter(m => m.result === 'Draw').length;
   upsertChart('chart-racket', {
     type: 'doughnut',
-    data: {
-      labels: [`Win (${win})`, `Loss (${loss})`, `Draw (${draw})`],
-      datasets: [{ data: [win, loss, draw], backgroundColor: ['#4ade80', '#f87171', '#94a3b8'], borderWidth: 0 }]
-    },
+    data: { labels: [`Win (${win})`, `Loss (${loss})`, `Draw (${draw})`], datasets: [{ data: [win, loss, draw], backgroundColor: ['#2fbf6e', '#e2222f', '#8b8b91'], borderWidth: 0 }] },
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
   });
 }
 
-function renderProgressAll() {
-  populateProgressExerciseSelect();
-  renderExerciseProgress();
-  renderRunningChart();
-  renderGolfChart();
-  renderRacketChart();
+/* ============================================================
+   MENTAL
+   ============================================================ */
+
+function selectMentalSub(sub) {
+  document.querySelectorAll('#mental-subnav .subnav-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+  ['books', 'memory', 'fun'].forEach(s => {
+    document.getElementById('mental-sub-' + s).style.display = (s === sub) ? '' : 'none';
+  });
+}
+
+function saveMentalGoal() {
+  state.mental.goal = document.getElementById('mental-goal-input').value.trim();
+  save();
+  toast('Goal saved');
+}
+
+function addBook() {
+  const title = document.getElementById('book-title').value.trim();
+  if (!title) { toast('Add a title'); return; }
+  state.mental.booksRead.push({
+    id: uid(),
+    title,
+    author: document.getElementById('book-author').value.trim(),
+    date: document.getElementById('book-date').value || todayStr(),
+    notes: document.getElementById('book-notes').value.trim()
+  });
+  save();
+  document.getElementById('book-title').value = '';
+  document.getElementById('book-author').value = '';
+  document.getElementById('book-notes').value = '';
+  document.getElementById('book-date').value = todayStr();
+  renderBooksRead();
+  renderHome();
+}
+
+function deleteBook(id) {
+  state.mental.booksRead = state.mental.booksRead.filter(b => b.id !== id);
+  save();
+  renderBooksRead();
+  renderHome();
+}
+
+function renderBooksRead() {
+  const el = document.getElementById('book-read-list');
+  if (!el) return;
+  const books = state.mental.booksRead.slice().sort((a, b) => b.date.localeCompare(a.date));
+  el.innerHTML = books.length ? books.map(b => `
+    <div class="list-item" style="align-items:flex-start;">
+      <div>
+        <div>${escapeHtml(b.title)}${b.author ? ' — ' + escapeHtml(b.author) : ''}</div>
+        <div class="meta">Finished ${niceDate(b.date)}</div>
+        ${b.notes ? `<div class="meta" style="margin-top:4px;color:var(--text);">${escapeHtml(b.notes)}</div>` : ''}
+      </div>
+      <button class="icon-btn" onclick="deleteBook('${b.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No books logged yet.</div>';
+}
+
+function addToRead() {
+  const title = document.getElementById('toread-title').value.trim();
+  if (!title) { toast('Add a title'); return; }
+  state.mental.toRead.push({ id: uid(), title, notes: document.getElementById('toread-notes').value.trim() });
+  save();
+  document.getElementById('toread-title').value = '';
+  document.getElementById('toread-notes').value = '';
+  renderToRead();
+}
+
+function markAsRead(id) {
+  const book = state.mental.toRead.find(b => b.id === id);
+  if (!book) return;
+  state.mental.booksRead.push({ id: uid(), title: book.title, author: '', date: todayStr(), notes: book.notes || '' });
+  state.mental.toRead = state.mental.toRead.filter(b => b.id !== id);
+  save();
+  renderToRead();
+  renderBooksRead();
+  renderHome();
+}
+
+function removeToRead(id) {
+  state.mental.toRead = state.mental.toRead.filter(b => b.id !== id);
+  save();
+  renderToRead();
+}
+
+function renderToRead() {
+  const el = document.getElementById('book-toread-list');
+  if (!el) return;
+  const list = state.mental.toRead;
+  el.innerHTML = list.length ? list.map(b => `
+    <div class="list-item">
+      <div><div>${escapeHtml(b.title)}</div>${b.notes ? `<div class="meta">${escapeHtml(b.notes)}</div>` : ''}</div>
+      <div class="right" style="display:flex;gap:6px;">
+        <button class="btn ghost small" onclick="markAsRead('${b.id}')">Read</button>
+        <button class="icon-btn" onclick="removeToRead('${b.id}')">✕</button>
+      </div>
+    </div>`).join('') : '<div class="empty">Nothing on your list yet.</div>';
+}
+
+function addMemorySession() {
+  const duration = parseFloat(document.getElementById('memory-duration').value);
+  if (isNaN(duration) || duration <= 0) { toast('Add a duration'); return; }
+  state.mental.memorySessions.push({
+    id: uid(),
+    date: document.getElementById('memory-date').value || todayStr(),
+    durationMinutes: duration,
+    notes: document.getElementById('memory-notes').value.trim()
+  });
+  save();
+  document.getElementById('memory-duration').value = '';
+  document.getElementById('memory-notes').value = '';
+  document.getElementById('memory-date').value = todayStr();
+  renderMemoryList();
+  renderHome();
+}
+
+function deleteMemorySession(id) {
+  state.mental.memorySessions = state.mental.memorySessions.filter(m => m.id !== id);
+  save();
+  renderMemoryList();
+  renderHome();
+}
+
+function renderMemoryList() {
+  const el = document.getElementById('memory-list');
+  if (!el) return;
+  const list = state.mental.memorySessions.slice().sort((a, b) => b.date.localeCompare(a.date));
+  el.innerHTML = list.length ? list.map(m => `
+    <div class="list-item" style="align-items:flex-start;">
+      <div><div>${niceDate(m.date)} · ${m.durationMinutes}min</div>${m.notes ? `<div class="meta">${escapeHtml(m.notes)}</div>` : ''}</div>
+      <button class="icon-btn" onclick="deleteMemorySession('${m.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No sessions logged yet.</div>';
+}
+
+function addFunActivity() {
+  const name = document.getElementById('fun-name').value.trim();
+  if (!name) { toast('Add an activity name'); return; }
+  state.mental.funActivities.push({
+    id: uid(),
+    name,
+    date: document.getElementById('fun-date').value || todayStr(),
+    notes: document.getElementById('fun-notes').value.trim()
+  });
+  save();
+  document.getElementById('fun-name').value = '';
+  document.getElementById('fun-notes').value = '';
+  document.getElementById('fun-date').value = todayStr();
+  renderFunList();
+  renderHome();
+}
+
+function deleteFunActivity(id) {
+  state.mental.funActivities = state.mental.funActivities.filter(f => f.id !== id);
+  save();
+  renderFunList();
+  renderHome();
+}
+
+function renderFunList() {
+  const el = document.getElementById('fun-list');
+  if (!el) return;
+  const list = state.mental.funActivities.slice().sort((a, b) => b.date.localeCompare(a.date));
+  el.innerHTML = list.length ? list.map(f => `
+    <div class="list-item" style="align-items:flex-start;">
+      <div><div>${escapeHtml(f.name)}</div><div class="meta">${niceDate(f.date)}</div>${f.notes ? `<div class="meta" style="color:var(--text);margin-top:4px;">${escapeHtml(f.notes)}</div>` : ''}</div>
+      <button class="icon-btn" onclick="deleteFunActivity('${f.id}')">✕</button>
+    </div>`).join('') : '<div class="empty">No activities logged yet.</div>';
+}
+
+function renderMentalTab() {
+  const goalEl = document.getElementById('mental-goal-input');
+  if (goalEl) goalEl.value = state.mental.goal || '';
+  renderBooksRead();
+  renderToRead();
+  renderMemoryList();
+  renderFunList();
 }
 
 /* ============================================================
    SETTINGS
    ============================================================ */
 
-function logBodyweight() {
-  const w = parseFloat(document.getElementById('bw-input').value);
-  if (!w) { toast('Enter a weight'); return; }
-  const today = todayStr();
-  const existing = state.bodyweight.find(b => b.date === today);
-  if (existing) existing.weight = w; else state.bodyweight.push({ date: today, weight: w });
-  save();
-  document.getElementById('bw-input').value = '';
-  renderBodyweightChart();
-  toast('Weight logged');
-}
-
-function renderBodyweightChart() {
-  const entries = state.bodyweight.slice().sort((a, b) => a.date.localeCompare(b.date));
-  if (!entries.length) { emptyChart('chart-bodyweight'); return; }
-  upsertChart('chart-bodyweight', {
-    type: 'line',
-    data: { labels: entries.map(e => niceDate(e.date)), datasets: [{ label: 'Weight (kg)', data: entries.map(e => e.weight), borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,.15)', tension: 0.3, fill: true }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } }
-  });
-}
-
 function exportData() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `fittrack-backup-${todayStr()}.json`;
+  a.download = `focus-backup-${todayStr()}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1247,30 +1455,32 @@ function resetAllData() {
    INIT
    ============================================================ */
 
-function init() {
-  populatePresets();
+function initApp() {
+  if (window.__focusAppInitialized) return;
+  window.__focusAppInitialized = true;
+
   populateGymExerciseSelect();
   renderGymBuilder();
+  populateSplitStartSelect();
+  renderSplitList();
+  renderMatchFields();
 
-  document.getElementById('gym-date').value = todayStr();
-  document.getElementById('sport-date').value = todayStr();
-  document.getElementById('work-task-date').value = todayStr();
-  document.getElementById('academics-task-date').value = todayStr();
+  ['gym-date', 'work-task-date', 'run-date', 'spend-date', 'match-date', 'book-date', 'memory-date', 'fun-date'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = todayStr();
+  });
 
-  document.querySelectorAll('#food-tabs .pill').forEach(p => p.addEventListener('click', () => selectFoodTab(p.dataset.tab)));
-  document.querySelectorAll('#train-tabs .pill').forEach(p => p.addEventListener('click', () => selectTrainTab(p.dataset.tab)));
-
-  renderSportFields();
   renderHome();
-  renderFoodLog();
-  renderPlans();
-  renderFoodHistory();
+  renderWorkTab();
+  renderFinanceTab();
   renderGymHistory();
-  renderSportHistory();
-  renderProgressAll();
-  renderBodyweightChart();
-  renderTaskTab('work');
-  renderTaskTab('academics');
+  populateProgressExerciseSelect();
+  renderExerciseProgress();
+  renderRunTab();
+  renderMatchHistory();
+  renderGolfChart();
+  renderRacketChart();
+  renderMentalTab();
 
   document.getElementById('view-home').classList.add('active');
 
@@ -1278,22 +1488,31 @@ function init() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  // Chart.js loads from a CDN with `async`, so on a slow connection it can still be
-  // in flight when we first render. Poll briefly and re-render every chart once it's
-  // ready, so charts don't stay blank until the user happens to switch tabs.
+  // Chart.js loads from a CDN with `async`; poll briefly and re-render every chart
+  // once it's ready so nothing stays blank on a slow connection.
   let chartWaitTries = 0;
   const chartWaitTimer = setInterval(() => {
     chartWaitTries++;
     if (typeof Chart !== 'undefined') {
       clearInterval(chartWaitTimer);
       renderHome();
-      renderFoodLog(); renderPlans(); renderFoodHistory();
-      renderGymHistory(); renderSportHistory(); renderProgressAll();
-      renderBodyweightChart();
+      renderFinanceTab();
+      populateProgressExerciseSelect();
+      renderExerciseProgress();
+      renderRunTab();
+      renderGolfChart();
+      renderRacketChart();
     } else if (chartWaitTries > 20) {
-      clearInterval(chartWaitTimer); // gave up after ~5s; app stays fully usable without charts
+      clearInterval(chartWaitTimer);
     }
   }, 250);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+  renderLockDots();
+  if (sessionStorage.getItem('focus_unlocked') === '1') {
+    document.getElementById('lock-screen').style.display = 'none';
+    document.getElementById('app').style.display = '';
+    initApp();
+  }
+});
